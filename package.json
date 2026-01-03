@@ -1,0 +1,62 @@
+{
+  "name": "my-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "React + Express TypeScript Monorepo Template",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "prepare": "husky",
+    "check-staged-coverage": "node scripts/check-staged-coverage.js",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "build": "yarn workspaces foreach -A run build",
+    "lint": "eslint . --ext .ts,.tsx",
+    "type-check": "tsc --noEmit",
+    "dev": "yarn workspaces foreach -Ap run dev",
+    "dev:api": "yarn workspace @my-app/api dev",
+    "dev:web": "yarn workspace @my-app/web dev"
+  },
+  "devDependencies": {
+    "@secretlint/secretlint-rule-preset-recommend": "*",
+    "@types/node": "*",
+    "@typescript-eslint/eslint-plugin": "*",
+    "@typescript-eslint/parser": "*",
+    "eslint": "*",
+    "eslint-plugin-security": "*",
+    "eslint-plugin-sonarjs": "*",
+    "husky": "*",
+    "lint-staged": "*",
+    "secretlint": "*",
+    "typescript": "*",
+    "vitest": "*"
+  },
+  "lint-staged": {
+    "src/**/*.ts": [
+      "npx secretlint",
+      "bash scripts/security/check-sast.sh",
+      "bash -c 'yarn tsc --noEmit'",
+      "bash -c 'yarn test:coverage --run'",
+      "yarn check-staged-coverage"
+    ],
+    "src/**/*.{ts,tsx}": [
+      "npx secretlint",
+      "bash scripts/security/check-sast.sh",
+      "npx eslint --max-warnings 0",
+      "bash -c 'yarn build'",
+      "bash -c 'yarn test:run'"
+    ],
+    "**/yarn.lock": [
+      "bash scripts/security/check-dependencies.sh"
+    ],
+    "**/package-lock.json": [
+      "bash scripts/security/check-dependencies.sh"
+    ]
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
