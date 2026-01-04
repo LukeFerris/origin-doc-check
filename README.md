@@ -1,251 +1,140 @@
-# My App
+# Agentic Base Template
 
-React + Express TypeScript monorepo template with comprehensive pre-commit security and quality gates.
+A monorepo template designed to maximise LLM coding agent output quality through pre-wired tooling that integrates with standard developer workflows.
 
-## Quick Start
+## Design Philosophy
 
-### 1. Install Dependencies
+**Goal:** Maximise LLM coding agent output quality without coupling to any specific agent or framework.
 
-```bash
-yarn install
-```
+This template deliberately avoids agent-specific integrations (e.g., Claude Code hooks, Cursor rules) in favour of emerging global standards that work across all coding agents:
 
-This will automatically:
-- Install all npm dependencies
-- Setup Husky git hooks (via the `prepare` script)
+- **agents.md** - Agent-readable project context files
+- **MCP (Model Context Protocol)** - Standardised tool integration
+- **Standard Git Pre-commit hooks** - Immediate feedback loops that catch errors before they compound
 
-### 2. Install Security Tools
+Teams can layer agent-specific optimisations on top as needed, but the base remains portable.
 
-The pre-commit hooks require external security tools. Install them with:
+## Why Pre-Commit Hooks Matter for Agents
 
-```bash
-./scripts/security/install-security-tools.sh
-```
+LLM coding agents produce higher quality output when they receive fast, specific feedback. Pre-commit hooks create a tight feedback loop:
 
-Or manually on macOS:
-```bash
-brew install semgrep osv-scanner
-```
+1. Agent writes code
+2. Commit attempt triggers validation
+3. Failures provide specific, actionable error messages
+4. Agent iterates with clear context
 
-### 3. Run Development Servers
+This prevents error accumulation and gives agents the same guardrails human developers rely on.
 
-```bash
-# Start both API and web in parallel
-yarn dev
+## Pre-Commit Flow
 
-# Or run individually
-yarn dev:api  # Express API on http://localhost:3001
-yarn dev:web  # React app on http://localhost:3000
-```
+Each category addresses a specific class of error.
 
-## Project Structure
+The current setup is for React Typescript/Node.js. The tools used depend on your tech stack (see below notes for how to update to your stack):
 
-```
-my-app/
-├── api/                       # Express TypeScript backend
-│   ├── src/
-│   │   └── index.ts          # API entry point
-│   ├── package.json
-│   └── tsconfig.json
-├── web/                       # React TypeScript frontend
-│   ├── src/
-│   │   ├── App.tsx
-│   │   └── main.tsx
-│   ├── index.html
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vite.config.ts
-├── .husky/                    # Husky git hooks
-│   └── pre-commit
-├── scripts/                   # Utility scripts
-│   ├── security/
-│   │   ├── check-sast.sh
-│   │   ├── check-dependencies.sh
-│   │   └── install-security-tools.sh
-│   └── check-staged-coverage.js
-├── .gitignore
-├── .secretlintrc.json
-├── eslint.config.js
-├── tsconfig.json
-├── package.json
-└── README.md
-```
+| Category             | Purpose                                       | Current Tool (TypeScript/Node.js) |
+| -------------------- | --------------------------------------------- | --------------------------------- |
+| **Secret Detection** | Block credentials before anything else        | Secretlint                        |
+| **Security (SAST)**  | Catch vulnerabilities and anti-patterns early | Semgrep                           |
+| **Linting**          | Code quality, style and structure             | ESLint                            |
+| **Type Safety**      | Static type verification                      | TypeScript (`tsc --noEmit`)       |
+| **Unit Tests**       | Verify behaviour with coverage                | Vitest                            |
+| **Build**            | Confirm project compiles                      | Vite / tsc                        |
+| **Dependency Scan**  | Block vulnerable packages                     | OSV-Scanner                       |
 
-## Pre-Commit Hooks
+If any step fails, the commit is blocked with specific error output which the agent can immediately use.
 
-This repository uses a comprehensive pre-commit pipeline that runs automatically on `git commit`.
+## Current Tech Stack
 
-### What Gets Checked
+This template is currently configured for a **TypeScript React + Node.js/Express** stack. The pre-commit tooling uses JavaScript/TypeScript-specific tools.
 
-| Category | Tool | Purpose | Files |
-|----------|------|---------|-------|
-| **Secrets** | secretlint | Detect hardcoded credentials | All staged files |
-| **SAST** | Semgrep | Static security analysis | `.ts`, `.tsx` files |
-| **Linting** | ESLint | Code quality & style | `.ts`, `.tsx` files |
-| **Type Checking** | TypeScript | Type safety | All TS files in project |
-| **Unit Tests** | Vitest | Test execution | Related test files |
-| **Coverage** | Vitest | Coverage thresholds | Staged files |
-| **Build** | Vite/tsc | Build verification | Entire project |
-| **Dependencies** | OSV-Scanner | Vulnerability scanning | When lockfiles change |
+The categories above are universal, but the tools will differ by language. For example:
 
-### Execution Flow
+| Category    | TypeScript/Node.js | Python             |
+| ----------- | ------------------ | ------------------ |
+| Linting     | ESLint             | Ruff / Flake8      |
+| Type Safety | TypeScript         | mypy / Pyright     |
+| Unit Tests  | Vitest             | pytest             |
+| Build       | Vite / tsc         | N/A or PyInstaller |
 
-When you commit TypeScript files, the following happens sequentially:
+### Changing the Tech Stack
+
+To adapt this template to a different stack, use your coding agent with a prompt like:
 
 ```
-1. secretlint     → Scan for hardcoded secrets
-2. semgrep        → SAST security scan (OWASP Top 10)
-3. eslint         → Code linting
-4. tsc --noEmit   → Type checking
-5. vitest         → Run tests with coverage
-6. coverage check → Verify coverage thresholds
-7. build          → Verify project builds
+Update this repository to use Python/FastAPI instead of TypeScript/Express
+for the backend. Replace the pre-commit tooling as follows:
+- ESLint → Ruff
+- TypeScript → mypy
+- Vitest → pytest
+- Update lint-staged configuration in package.json (or migrate to pre-commit framework)
+- Update the agent.md files to reflect the new stack
+- Keep Secretlint, Semgrep, and OSV-Scanner as they are language-agnostic
 ```
 
-If any step fails, the commit is blocked.
+The agent will update the tooling while preserving the feedback loop structure.
 
-## Security Tools
+## Integrated Tools
+
+Each tool is wired into the pre-commit flow via [lint-staged](https://github.com/lint-staged/lint-staged) and [Husky](https://typicode.github.io/husky/).
+
+### TypeScript Compiler (`tsc --noEmit`)
+
+**What it does:** Static type checking without emitting files.
+
+**Pre-commit integration:** Runs on all staged `.ts` and `.tsx` files.
+
+**Why it helps agents:** Type errors are caught immediately with precise file/line locations. Agents receive structured feedback about type mismatches, missing properties, and incorrect function signatures rather than runtime failures.
+
+### ESLint
+
+**What it does:** Code quality and style enforcement with security-focused plugins.
+
+**Pre-commit integration:** Runs with `--max-warnings 0` on staged TypeScript files.
+
+**Why it helps agents:** Enforces consistent patterns the agent can learn from. Security plugins (`eslint-plugin-security`, `eslint-plugin-sonarjs`) catch common vulnerabilities before they're committed.
+
+### Vitest (Unit Tests + Coverage)
+
+**What it does:** Fast test runner with coverage reporting.
+
+**Pre-commit integration:** Runs tests with coverage thresholds (80% default).
+
+**Why it helps agents:** Failed tests provide concrete examples of expected vs actual behaviour. Coverage requirements ensure agents write tests alongside implementation, improving code correctness.
 
 ### Secretlint
 
-Prevents hardcoded credentials from being committed.
+**What it does:** Scans for hardcoded credentials, API keys, and secrets.
+
+**Pre-commit integration:** Runs on all staged files before any other checks.
+
+**Why it helps agents:** Prevents agents from accidentally committing placeholder credentials or example API keys. Catches AWS keys, GitHub tokens, private keys, and high-entropy strings.
 
 **Configuration:** [.secretlintrc.json](.secretlintrc.json)
 
-Detects:
-- AWS keys, GitHub tokens, Slack tokens
-- API keys and passwords
-- Private keys (SSH, PGP)
-- High-entropy strings
-
 ### Semgrep (SAST)
 
-Static Application Security Testing for code vulnerabilities.
+**What it does:** Static Application Security Testing using pattern matching.
+
+**Pre-commit integration:** Runs OWASP Top 10 and TypeScript-specific security rules.
+
+**Why it helps agents:** Catches security anti-patterns (XSS, injection, path traversal) with explanations. Agents learn to avoid these patterns in future generations.
 
 **Script:** [scripts/security/check-sast.sh](scripts/security/check-sast.sh)
 
-**Rulesets:**
-- `p/owasp-top-ten` - OWASP Top 10 vulnerabilities
-- `p/typescript` - TypeScript security patterns
+### OSV-Scanner (Dependency Scanning)
 
-Detects:
-- XSS, SQL/NoSQL injection
-- Command injection, path traversal
-- Insecure crypto usage
-- Hardcoded secrets
+**What it does:** Checks dependencies against the Open Source Vulnerabilities database.
 
-**Bypass false positives:**
-```typescript
-// nosemgrep: rule-id-here
-const code = somethingFlagged();
-```
+**Pre-commit integration:** Runs when `yarn.lock` or `package-lock.json` is modified.
 
-### OSV-Scanner (SCA)
-
-Software Composition Analysis for dependency vulnerabilities.
+**Why it helps agents:** Prevents introduction of known-vulnerable dependencies. Forces agents to find patched versions or alternatives.
 
 **Script:** [scripts/security/check-dependencies.sh](scripts/security/check-dependencies.sh)
 
-Runs when: `yarn.lock` or `package-lock.json` is modified
+## Agent Context Files
 
-## Common Tasks
+### CLAUDE.md / agents.md
 
-### Run All Checks Manually
+Located at root and in each workspace (`api/`, `web/`).
 
-```bash
-# Lint
-yarn lint
-
-# Type check
-yarn type-check
-
-# Run tests
-yarn test
-
-# Run tests with coverage
-yarn test:coverage
-
-# Build
-yarn build
-```
-
-### Bypass Pre-Commit (Emergency Only!)
-
-```bash
-git commit --no-verify -m "Emergency fix: reason here"
-```
-
-**Note:** Use sparingly and with good reason!
-
-### Exclude Files from Checks
-
-**Secretlint:** Add patterns to [.secretlintignore](.secretlintignore)
-
-**ESLint:** Add to `ignores` in [eslint.config.js](eslint.config.js)
-
-**TypeScript:** Add to `exclude` in [tsconfig.json](tsconfig.json)
-
-## Troubleshooting
-
-### "Command not found: semgrep"
-
-```bash
-brew install semgrep
-```
-
-### "Command not found: osv-scanner"
-
-```bash
-brew install osv-scanner
-```
-
-### ESLint peer dependency warnings
-
-These are expected with ESLint 9.x and can be safely ignored. The configuration works correctly.
-
-### Pre-commit is slow
-
-- The first run after changes may be slow due to type checking and building
-- Subsequent runs use caching and are faster
-- Consider running checks manually during development: `yarn lint`, `yarn type-check`
-
-### Coverage check fails
-
-- Ensure your changes include tests
-- Current thresholds: 80% for statements, branches, functions, and lines
-- Update thresholds in [scripts/check-staged-coverage.js](scripts/check-staged-coverage.js) if needed
-
-## Adding New Packages
-
-When adding new TypeScript packages to the monorepo:
-
-1. Add package directory to `workspaces` in root [package.json](package.json)
-2. Ensure package has its own `tsconfig.json` extending the root config
-3. Add package-specific lint-staged rules if needed
-
-## Coverage Thresholds
-
-Current thresholds (in [scripts/check-staged-coverage.js](scripts/check-staged-coverage.js)):
-
-```javascript
-{
-  statements: 80,
-  branches: 80,
-  functions: 80,
-  lines: 80
-}
-```
-
-Adjust these based on your project's needs.
-
-## Security Policy
-
-- Never commit secrets, credentials, or API keys
-- All dependencies are scanned for known vulnerabilities
-- SAST checks run on every commit
-- Coverage thresholds enforce test quality
-- Use `--no-verify` only in genuine emergencies
-
-## License
-
-[Add your license here]
+Deliberately short and simple - only directs the agent to the documentation folder.
