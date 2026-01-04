@@ -31,15 +31,15 @@ Each category addresses a specific class of error.
 
 The current setup is for React Typescript/Node.js. The tools used depend on your tech stack (see below notes for how to update to your stack):
 
-| Category             | Purpose                                       | Current Tool (TypeScript/Node.js) |
-| -------------------- | --------------------------------------------- | --------------------------------- |
-| **Secret Detection** | Block credentials before anything else        | Secretlint                        |
-| **Security (SAST)**  | Catch vulnerabilities and anti-patterns early | Semgrep                           |
-| **Linting**          | Code quality, style and structure             | ESLint                            |
-| **Type Safety**      | Static type verification                      | TypeScript (`tsc --noEmit`)       |
-| **Unit Tests**       | Verify behaviour with coverage                | Vitest                            |
-| **Build**            | Confirm project compiles                      | Vite / tsc                        |
-| **Dependency Scan**  | Block vulnerable packages                     | OSV-Scanner                       |
+| Category | Purpose | Current Tool |
+|----------|---------|--------------|
+| **Linting** | Code quality, style and structure. Enforces small files with JSDoc comments and low complexity (stops agents building crazy files) | ESLint |
+| **Unit Tests** | Verify no regressions and enforce >97% code coverage across functions, branches and lines | Vitest |
+| **Security (SAST)** | Catch vulnerabilities and anti-patterns early | Semgrep |
+| **Secret Detection** | Block credentials | Secretlint |
+| **Type Safety** | Static type verification | TypeScript (`tsc --noEmit`) |
+| **Build** | Confirm project compiles | Vite / tsc |
+| **Dependency Scan** | Block vulnerable packages | OSV-Scanner |
 
 If any step fails, the commit is blocked with specific error output which the agent can immediately use.
 
