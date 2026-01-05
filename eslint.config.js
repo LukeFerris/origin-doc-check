@@ -1,65 +1,117 @@
-const tsParser = require('@typescript-eslint/parser');
-const tsPlugin = require('@typescript-eslint/eslint-plugin');
-const securityPlugin = require('eslint-plugin-security');
-const sonarjsPlugin = require('eslint-plugin-sonarjs');
+import globals from "globals";
+import pluginJs from "@eslint/js";
+import tseslint from "typescript-eslint";
 
-module.exports = [
+// Code quality plugins
+import sonarjs from "eslint-plugin-sonarjs";
+import importPlugin from "eslint-plugin-import";
+import jsdoc from "eslint-plugin-jsdoc";
+
+export default [
+  // Monorepo / build output ignores
   {
     ignores: [
-      'node_modules/**',
-      'dist/**',
-      'build/**',
-      'coverage/**',
-      '*.config.js',
-      '.husky/**'
-    ]
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/coverage/**",
+      "**/*.min.*",
+      "**/*.d.ts",
+      "examples/**", // .osig files are not standard JS/TS
+    ],
   },
+
+  // Base language options (apply everywhere)
   {
-    files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
-      parser: tsParser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        sourceType: 'module',
-        project: './tsconfig.json'
-      }
+      globals: {
+        ...globals.node,
+      },
+      ecmaVersion: "latest",
+      sourceType: "module",
     },
     plugins: {
-      '@typescript-eslint': tsPlugin,
-      'security': securityPlugin,
-      'sonarjs': sonarjsPlugin
+      sonarjs,
+      import: importPlugin,
+    },
+    rules: {},
+  },
+
+  // JS + TS recommended
+  pluginJs.configs.recommended,
+  ...tseslint.configs.recommended,
+
+  // --- MONSTER FILE/LOGIC RULES (all packages) ---
+  {
+    files: ["packages/**/*.ts"],
+    plugins: {
+      jsdoc,
     },
     rules: {
-      // TypeScript recommended rules
-      ...tsPlugin.configs['recommended'].rules,
+      // --- JSDOC REQUIREMENTS ---
+      "jsdoc/require-jsdoc": [
+        "error",
+        {
+          require: {
+            FunctionDeclaration: true,
+            MethodDefinition: true,
+            ClassDeclaration: true,
+            ArrowFunctionExpression: false,
+            FunctionExpression: false,
+          },
+          publicOnly: true,
+        },
+      ],
+      "jsdoc/require-description": "warn",
+      "jsdoc/require-param": "error",
+      "jsdoc/require-param-description": "warn",
+      "jsdoc/require-returns": "error",
+      "jsdoc/require-returns-description": "warn",
+      "jsdoc/check-param-names": "error",
+      "jsdoc/check-tag-names": "error",
+      "jsdoc/check-types": "error",
+      // Turn off type requirements since TypeScript handles types
+      "jsdoc/require-param-type": "off",
+      "jsdoc/require-returns-type": "off",
 
-      // Security rules
-      'security/detect-object-injection': 'warn',
-      'security/detect-non-literal-regexp': 'warn',
-      'security/detect-unsafe-regex': 'error',
-      'security/detect-buffer-noassert': 'error',
-      'security/detect-child-process': 'warn',
-      'security/detect-disable-mustache-escape': 'error',
-      'security/detect-eval-with-expression': 'error',
-      'security/detect-no-csrf-before-method-override': 'error',
-      'security/detect-non-literal-fs-filename': 'warn',
-      'security/detect-non-literal-require': 'warn',
-      'security/detect-possible-timing-attacks': 'warn',
-      'security/detect-pseudoRandomBytes': 'error',
+      // --- STOP MONSTER FILES ---
+      "max-lines": [
+        "error",
+        { max: 300, skipBlankLines: true, skipComments: true },
+      ],
+      "max-lines-per-function": [
+        "error",
+        { max: 60, skipBlankLines: true, skipComments: true, IIFEs: true },
+      ],
 
-      // SonarJS code quality rules
-      'sonarjs/no-duplicate-string': 'warn',
-      'sonarjs/cognitive-complexity': ['warn', 15],
-      'sonarjs/no-identical-functions': 'error',
-      'sonarjs/no-collapsible-if': 'warn',
+      // --- STOP MONSTER LOGIC ---
+      complexity: ["error", 12],
+      "max-depth": ["error", 4],
+      "max-nested-callbacks": ["error", 3],
+      "max-params": ["error", 4],
+      "max-statements": ["error", 25],
 
-      // Custom rules
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/explicit-function-return-type': 'off',
-      '@typescript-eslint/no-unused-vars': ['error', {
-        argsIgnorePattern: '^_',
-        varsIgnorePattern: '^_'
-      }]
-    }
-  }
+      // --- BETTER REFACTOR PRESSURE ---
+      "sonarjs/cognitive-complexity": ["error", 15],
+      "sonarjs/no-duplicated-branches": "error",
+      "sonarjs/no-identical-functions": "error",
+
+      // --- MODULARITY NUDGES ---
+      "import/max-dependencies": [
+        "error",
+        { max: 25, ignoreTypeImports: true },
+      ],
+      "import/no-cycle": "warn",
+
+      // --- TYPESCRIPT SPECIFIC ---
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+        },
+      ],
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
 ];
