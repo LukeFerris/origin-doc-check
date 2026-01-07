@@ -72,3 +72,38 @@ export function getDocsSummary(docs: DocFile[]): string {
     })
     .join('\n');
 }
+
+/**
+ * Get folder structure of documentation directory as a tree
+ */
+export function getDocsFolderStructure(docs: DocFile[], docsRoot: string): string {
+  if (docs.length === 0) {
+    return `${docsRoot}/\n  (empty)`;
+  }
+
+  // Build a set of all directories from doc paths
+  const directories = new Set<string>();
+  directories.add(docsRoot);
+
+  for (const doc of docs) {
+    const parts = doc.relativePath.split('/');
+    // Build all parent directories
+    for (let i = 1; i < parts.length; i++) {
+      directories.add(parts.slice(0, i).join('/'));
+    }
+  }
+
+  // Sort directories and build tree structure
+  const sortedDirs = Array.from(directories).sort((a, b) => a.localeCompare(b));
+
+  const lines: string[] = [];
+
+  for (const dir of sortedDirs) {
+    const depth = dir.split('/').length - 1;
+    const indent = '  '.repeat(depth);
+    const dirName = dir.split('/').pop() || dir;
+    lines.push(`${indent}${dirName}/`);
+  }
+
+  return lines.join('\n');
+}

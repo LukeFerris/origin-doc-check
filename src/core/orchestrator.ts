@@ -1,5 +1,5 @@
 import { getCommitMessage, getStagedFilePaths } from './git.js';
-import { scanDocsRoot, filterStagedDocs, isDocFile } from './scanner.js';
+import { scanDocsRoot, filterStagedDocs, isDocFile, getDocsFolderStructure } from './scanner.js';
 import { runScouts } from '../agents/scout.js';
 import { runFactory } from '../agents/factory.js';
 import { runJudge } from '../agents/judge.js';
@@ -77,10 +77,11 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   // Step 4: Run Scouts + Factory in parallel
   const scoutStart = Date.now();
   const factoryStart = Date.now();
+  const folderStructure = getDocsFolderStructure(allDocs, config.docsRoot);
 
   const [scoutFindings, factoryOutput] = await Promise.all([
     runScouts(commitMessage, docsToAnalyze, config),
-    runFactory(commitMessage, allDocs, config),
+    runFactory(commitMessage, allDocs, folderStructure, config),
   ]);
 
   const scoutDuration = Date.now() - scoutStart;
@@ -93,7 +94,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
 
   // Step 5: Judge synthesizes final verdict
   const judgeStart = Date.now();
-  const judgeOutput = await runJudge(commitMessage, scoutFindings, factoryOutput, config);
+  const judgeOutput = await runJudge(commitMessage, scoutFindings, factoryOutput, folderStructure, config);
   const judgeDuration = Date.now() - judgeStart;
 
   if (config.verbose) {

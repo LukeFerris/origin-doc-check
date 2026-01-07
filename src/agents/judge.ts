@@ -13,7 +13,8 @@ import type { Config } from '../config.js';
 function buildJudgePrompt(
   commitMessage: string,
   scoutFindings: ScoutFinding[],
-  factoryOutput: FactoryOutput
+  factoryOutput: FactoryOutput,
+  folderStructure: string
 ): string {
   const scoutSection = scoutFindings.length > 0
     ? scoutFindings
@@ -31,6 +32,9 @@ function buildJudgePrompt(
 
 COMMIT MESSAGE:
 ${commitMessage}
+
+DOCUMENTATION FOLDER STRUCTURE:
+${folderStructure}
 
 SCOUT FINDINGS (existing files flagged for changes):
 ${scoutSection}
@@ -63,6 +67,7 @@ RULES:
 - Be conservative: prefer PASS when changes are marginal or the commit is minor
 - Reject Scout findings if the doc update would be trivial or redundant
 - Reject Factory proposals if existing docs can be extended instead
+- New file paths must fit within the existing folder structure shown above
 - Maximum 10 required_actions
 - Empty required_actions array for PASS verdict
 - rationale should explain WHY the action is needed, not just WHAT
@@ -77,9 +82,10 @@ export async function runJudge(
   commitMessage: string,
   scoutFindings: ScoutFinding[],
   factoryOutput: FactoryOutput,
+  folderStructure: string,
   config: Config
 ): Promise<JudgeOutput> {
-  const prompt = buildJudgePrompt(commitMessage, scoutFindings, factoryOutput);
+  const prompt = buildJudgePrompt(commitMessage, scoutFindings, factoryOutput, folderStructure);
 
   try {
     return await generate({ prompt, schema: JudgeOutputSchema, config });
