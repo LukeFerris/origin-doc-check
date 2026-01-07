@@ -37,6 +37,7 @@ coverage/
 # Logs
 logs/
 *.log
+.origin-doc-check/
 
 # Temporary files
 tmp/

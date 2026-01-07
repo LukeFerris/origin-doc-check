@@ -5,6 +5,13 @@
 # - Blocks commit if doc-check fails with exit code 1 (docs incomplete)
 # - Allows commit if doc-check passes or if API key is missing
 
+# Source .env file if it exists (for local API key configuration)
+if [ -f ".env" ]; then
+    set -a  # Export all variables
+    source .env
+    set +a
+fi
+
 # Check if any LLM API key is set
 if [ -z "$GOOGLE_API_KEY" ] && [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
     echo "⚠️  doc-check: No LLM API key found. Skipping documentation validation."
