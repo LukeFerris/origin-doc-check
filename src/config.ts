@@ -51,7 +51,7 @@ export function getApiKeyEnvVar(provider: LLMProvider): string {
  * Configuration schema
  */
 const ConfigSchema = z.object({
-  model: z.string().default('gemini-3-flash'),
+  model: z.string(),  // Default is computed dynamically based on available API keys
   docsRoot: z.string().default('documentation/'),
   maxBatchSize: z.number().int().positive().default(30),
   outputFormat: z.enum(['text', 'json']).default('text'),
@@ -81,12 +81,28 @@ export interface CLIOptions {
 }
 
 /**
+ * Auto-detect the best default model based on available API keys
+ */
+function getDefaultModel(): string {
+  // Check for available API keys in preference order
+  if (process.env.OPENAI_API_KEY) return 'gpt-4.1-mini';
+  if (process.env.ANTHROPIC_API_KEY) return 'claude-haiku-4-5';
+  if (process.env.GOOGLE_API_KEY) return 'gemini-3-flash';
+
+  // No API key found - return a default, error will be thrown later
+  return 'gpt-4.1-mini';
+}
+
+/**
  * Load and validate configuration from environment and CLI options
  */
 export function loadConfig(cliOptions: CLIOptions = {}): Config {
+  // Determine model: CLI > env var > auto-detect from available API keys
+  const model = cliOptions.model ?? process.env.LLM_MODEL ?? getDefaultModel();
+
   // Build raw config from env vars and CLI options
   const rawConfig = {
-    model: cliOptions.model ?? process.env.LLM_MODEL ?? 'gemini-3-flash',
+    model,
     docsRoot: cliOptions.docsRoot ?? process.env.DOCS_ROOT ?? 'documentation/',
     maxBatchSize: cliOptions.maxBatchSize ?? parseIntEnv('MAX_BATCH_SIZE', 30),
     outputFormat: cliOptions.output ?? (process.env.OUTPUT_FORMAT as OutputFormat) ?? 'text',
