@@ -1,0 +1,55 @@
+# ADR-001: Three-Role LLM Architecture (Scout, Factory, Judge)
+
+## Status
+
+Accepted
+
+## Context
+
+The doc-check tool needs to determine whether a code commit requires documentation updates. This involves multiple distinct analysis tasks:
+
+1. Checking if existing documentation files need updates
+2. Determining if new documentation files should be created
+3. Making a final decision that balances thoroughness against noise
+
+A single monolithic prompt attempting all three tasks would be complex, hard to debug, and difficult to optimize. Different tasks also benefit from different processing strategies (parallel vs. sequential).
+
+## Decision
+
+We implement a three-role LLM architecture:
+
+1. **Scout** - Per-file analysis agents that run in parallel. Each Scout examines one documentation file against the commit message to determine if it needs changes. Scouts are conservative and only flag files that clearly need updates.
+
+2. **Factory** - A single agent that speculates on whether new documentation files should be created. It receives a summary of existing documentation and proposes new files only for significant new features or concepts.
+
+3. **Judge** - The final authority that synthesizes Scout findings and Factory proposals. The Judge has full authority to accept, reject, or modify suggestions. It produces the binding PASS/FAIL verdict with required actions.
+
+The flow is:
+```
+Commit Message
+      │
+      ├──► Scouts (parallel) ──┐
+      │                        │
+      └──► Factory ───────────►├──► Judge ──► Verdict
+```
+
+## Consequences
+
+### Positive
+
+- **Separation of concerns**: Each role has a focused, well-defined task that can be optimized independently
+- **Parallelization**: Scouts can run concurrently across all documentation files, reducing total latency
+- **Debuggability**: Issues can be traced to specific roles, making prompt engineering easier
+- **Flexibility**: Individual roles can be replaced or upgraded without affecting others
+- **Conservative by design**: Multiple layers of filtering reduce false positives
+
+### Negative
+
+- **Increased token usage**: Three separate LLM calls consume more tokens than a single call
+- **Complexity**: More moving parts to coordinate and test
+- **Latency floor**: Sequential Judge step adds minimum latency regardless of doc count
+
+### Neutral
+
+- The architecture mirrors human review processes (individual reviewers → coordinator → final decision)
+- Each role can use different models if cost/performance optimization is needed

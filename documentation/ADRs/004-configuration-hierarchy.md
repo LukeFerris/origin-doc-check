@@ -1,0 +1,70 @@
+# ADR-004: Configuration Hierarchy (CLI > Environment > Defaults)
+
+## Status
+
+Accepted
+
+## Context
+
+The doc-check tool needs to be configurable for different environments:
+
+- **Local development**: Developers may want verbose output and specific models
+- **CI/CD pipelines**: Automated runs need consistent, non-interactive behavior
+- **Different projects**: Various documentation roots and output formats
+
+Configuration needs to be flexible but predictable. Users should understand which setting takes precedence when multiple sources specify the same option.
+
+## Decision
+
+We implement a three-tier configuration hierarchy with clear precedence:
+
+```
+CLI Options (highest) > Environment Variables > Defaults (lowest)
+```
+
+Configuration loading in `loadConfig()`:
+```typescript
+const rawConfig = {
+  model: cliOptions.model ?? process.env.LLM_MODEL ?? 'gemini-3-flash',
+  docsRoot: cliOptions.docsRoot ?? process.env.DOCS_ROOT ?? 'documentation/',
+  // ... etc
+};
+```
+
+**Supported configuration:**
+
+| Setting | CLI Flag | Environment Variable | Default |
+|---------|----------|---------------------|---------|
+| Model | `--model` | `LLM_MODEL` | `gemini-3-flash` |
+| Docs root | `--docs-root` | `DOCS_ROOT` | `documentation/` |
+| Batch size | `--max-batch-size` | `MAX_BATCH_SIZE` | `30` |
+| Output format | `--output` | `OUTPUT_FORMAT` | `text` |
+| Timeout | `--timeout` | `TIMEOUT_MS` | `120000` |
+| Verbose | `--verbose` | `VERBOSE` | `false` |
+| Debug | `--debug` | `DEBUG` | `false` |
+
+**API key handling:**
+- API keys are environment-variable only (not CLI) for security
+- Key variable is determined by model prefix: `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`
+- Missing API key is a fatal error with clear message
+
+## Consequences
+
+### Positive
+
+- **Predictable behavior**: Clear precedence rules eliminate ambiguity
+- **CI-friendly**: Environment variables work naturally in CI/CD pipelines
+- **Developer ergonomics**: CLI flags allow quick overrides during development
+- **Secure by default**: API keys cannot be accidentally exposed in CLI arguments
+- **Sensible defaults**: Tool works out-of-the-box for common setups
+
+### Negative
+
+- **Configuration spread**: Settings may exist in multiple places, requiring documentation
+- **No config file**: No `.doc-checkrc` file support means longer CLI commands for complex setups
+
+### Neutral
+
+- Zod schema validation ensures type safety for all configuration values
+- Integer environment variables are parsed with fallback to defaults on parse failure
+- Model-to-provider mapping is handled automatically based on model name prefixes

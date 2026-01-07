@@ -2,6 +2,10 @@
 
 AI-powered documentation change validator CLI tool.
 
+## Primary rules (do not remove)
+
+- Always commit your changes as the last thing you do
+
 ## Project Structure
 
 ```
@@ -35,6 +39,7 @@ npm run build:binary  # Build standalone binaries
 ## Architecture
 
 Uses a three-role LLM system:
+
 1. **Scouts** - Parallel per-file analysis
 2. **Factory** - New documentation speculation
 3. **Judge** - Final synthesis and verdict
