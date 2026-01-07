@@ -1,0 +1,185 @@
+# Troubleshooting Guide
+
+This guide helps you diagnose and resolve common issues with doc-check.
+
+## Understanding Exit Codes
+
+| Code | Meaning | Action |
+|------|---------|--------|
+| 0 | PASS | Documentation is complete, commit proceeds |
+| 1 | FAIL | Documentation changes required, commit blocked |
+| 2 | ERROR | System/config/API failure |
+
+## Debug Mode
+
+Enable debug logging to get detailed information about what doc-check is doing:
+
+```bash
+doc-check --debug
+```
+
+This creates a log file in `.origin-doc-check/debug-<timestamp>.log` containing:
+- Configuration details
+- Git context (commit message, staged files)
+- Scout analysis for each documentation file
+- Factory proposals for new documentation
+- Judge's final verdict and reasoning
+
+## Common Issues
+
+### doc-check Keeps Failing
+
+**Symptom**: doc-check consistently returns FAIL verdict.
+
+**Diagnosis**:
+1. Run with `--verbose` to see configuration
+2. Run with `--debug` to see detailed analysis
+3. Check the Judge's required actions in the output
+
+**Solutions**:
+- Update the documentation files mentioned in required actions
+- If the FAIL seems incorrect, check your commit message clarity
+- Ensure commit message accurately describes the changes
+
+### No Documentation Found
+
+**Symptom**: "No documentation files found" or empty Scout results.
+
+**Diagnosis**:
+```bash
+doc-check --verbose --dry-run
+```
+
+**Solutions**:
+- Verify `--docs-root` points to the correct directory
+- Check that documentation files exist with supported extensions (.md, .mdx, .rst, .txt, .adoc)
+- Ensure the docs directory is not in `.gitignore`
+
+### API Timeout Errors
+
+**Symptom**: "Request timeout" or similar errors.
+
+**Solutions**:
+1. Increase timeout:
+   ```bash
+   doc-check --timeout 300000  # 5 minutes
+   ```
+
+2. Reduce batch size to make smaller requests:
+   ```bash
+   doc-check --max-batch-size 10
+   ```
+
+3. Use a faster model:
+   ```bash
+   doc-check --model gpt-4.1-mini
+   ```
+
+### API Rate Limiting
+
+**Symptom**: "Rate limit exceeded" errors.
+
+**Solutions**:
+1. Wait and retry
+2. Use a smaller batch size: `--max-batch-size 5`
+3. Switch to a provider with higher rate limits
+4. Use a different API key with higher quota
+
+### "Not in a git repository"
+
+**Symptom**: Error message about not being in a git repository.
+
+**Solutions**:
+- Ensure you're running doc-check from within a git repository
+- Check that `.git/` directory exists
+- Initialize git if needed: `git init`
+
+### Missing Commit Message
+
+**Symptom**: doc-check fails because no commit message is available.
+
+**Context**: doc-check reads the pending commit message from git's staged state.
+
+**Solutions**:
+- When running manually, ensure you have staged changes with a commit message
+- For testing, create a dummy commit message:
+  ```bash
+  git commit --allow-empty -m "test: documentation check"
+  ```
+
+### Staged Docs Being Analyzed
+
+**Symptom**: Documentation files you're already updating are flagged.
+
+**Expected behavior**: doc-check should skip documentation files that are staged.
+
+**Diagnosis**:
+```bash
+doc-check --debug
+# Check debug log for "Filtered staged docs" section
+```
+
+**Solution**: Ensure documentation files are properly staged with `git add`.
+
+## Interpreting Results
+
+### Scout Findings
+
+Each Scout analyzes one documentation file and reports:
+- `needs_update: true/false` - Whether the file needs changes
+- `reason` - Explanation of why it does/doesn't need updates
+- `suggested_changes` - Specific changes recommended
+
+### Factory Proposals
+
+The Factory suggests new documentation files when:
+- A new feature has no corresponding documentation
+- A new pattern or concept is introduced
+- Existing documentation structure has gaps
+
+### Judge Verdict
+
+The Judge synthesizes all findings and has final authority. The verdict includes:
+- `verdict: PASS/FAIL` - Final decision
+- `reasoning` - Explanation of the decision
+- `required_actions` - Specific tasks to complete (if FAIL)
+
+## Dry Run Mode
+
+Test what would be analyzed without making LLM calls:
+
+```bash
+doc-check --dry-run
+```
+
+This shows:
+- Configuration that would be used
+- Documentation files that would be scanned
+- Files that would be excluded (already staged)
+
+## Verbose Output
+
+Get more detailed output during execution:
+
+```bash
+doc-check --verbose
+```
+
+This shows:
+- Configuration details
+- Progress through Scout/Factory/Judge phases
+- Timing information
+
+## Getting Help
+
+If you're still stuck:
+
+1. Check the debug log for detailed error information
+2. Run with maximum verbosity: `doc-check --verbose --debug`
+3. Open an issue at [github.com/yourusername/doc-check/issues](https://github.com/yourusername/doc-check/issues)
+
+When reporting issues, include:
+- doc-check version (`doc-check --version`)
+- Operating system
+- Model being used
+- Debug log (sanitize any sensitive information)
