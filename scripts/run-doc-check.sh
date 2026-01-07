@@ -19,7 +19,7 @@ if [ ! -f "dist/index.js" ]; then
 fi
 
 # Run doc-check
-node dist/index.js "$@"
+node dist/index.js --debug "$@"
 exit_code=$?
 
 # Exit code 0 = PASS, 1 = FAIL (block commit), 2 = ERROR (allow commit with warning)
