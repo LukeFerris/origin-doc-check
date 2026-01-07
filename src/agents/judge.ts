@@ -88,7 +88,7 @@ export async function runJudge(
   const prompt = buildJudgePrompt(commitMessage, scoutFindings, factoryOutput, folderStructure);
 
   try {
-    return await generate({ prompt, schema: JudgeOutputSchema, config });
+    return await generate({ prompt, schema: JudgeOutputSchema, config, role: 'Judge' });
   } catch (error) {
     if (config.verbose) {
       console.error(`Judge error: ${(error as Error).message}`);

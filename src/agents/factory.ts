@@ -48,7 +48,7 @@ export async function runFactory(
   const prompt = buildFactoryPrompt(commitMessage, docs, folderStructure);
 
   try {
-    return await generate({ prompt, schema: FactoryOutputSchema, config });
+    return await generate({ prompt, schema: FactoryOutputSchema, config, role: 'Factory' });
   } catch (error) {
     if (config.verbose) {
       console.error(`Factory error: ${(error as Error).message}`);

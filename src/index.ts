@@ -5,6 +5,7 @@ import { loadConfig } from './config.js';
 import { runValidation } from './core/orchestrator.js';
 import { isGitRepository } from './core/git.js';
 import { formatOutput, getExitCode } from './output/formatter.js';
+import { debugLogger } from './debug/logger.js';
 import type { OutputFormat } from './types.js';
 
 const program = new Command();
@@ -20,6 +21,7 @@ program
   .option('-t, --timeout <ms>', 'Timeout in milliseconds (default: 120000)', parseInt)
   .option('-v, --verbose', 'Enable verbose output')
   .option('--dry-run', 'Show what would be analyzed without running LLM')
+  .option('--debug', 'Enable debug logging to .origin-doc-check/ folder')
   .option('--list-models', 'List supported models')
   .action(async (options) => {
     // Handle --list-models
@@ -61,7 +63,19 @@ program
         timeout: options.timeout,
         verbose: options.verbose,
         dryRun: options.dryRun,
+        debug: options.debug,
       });
+
+      // Initialize debug logger if enabled
+      if (config.debug) {
+        debugLogger.init();
+        debugLogger.event('Configuration loaded', {
+          model: config.model,
+          provider: config.provider,
+          docsRoot: config.docsRoot,
+          maxBatchSize: config.maxBatchSize,
+        });
+      }
 
       if (config.verbose) {
         console.log('Configuration:');
@@ -76,6 +90,12 @@ program
 
       // Run validation
       const result = await runValidation(config);
+
+      // Log summary if debug enabled
+      if (config.debug) {
+        debugLogger.summary(result.verdict, result.stats);
+        console.error(`Debug log written to: ${debugLogger.getLogFilePath()}`);
+      }
 
       // Format and output result
       const output = formatOutput(result, config);

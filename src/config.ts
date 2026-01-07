@@ -58,6 +58,7 @@ const ConfigSchema = z.object({
   timeoutMs: z.number().int().positive().default(120000),
   verbose: z.boolean().default(false),
   dryRun: z.boolean().default(false),
+  debug: z.boolean().default(false),
 });
 
 export type Config = z.infer<typeof ConfigSchema> & {
@@ -76,6 +77,7 @@ export interface CLIOptions {
   timeout?: number;
   verbose?: boolean;
   dryRun?: boolean;
+  debug?: boolean;
 }
 
 /**
@@ -91,6 +93,7 @@ export function loadConfig(cliOptions: CLIOptions = {}): Config {
     timeoutMs: cliOptions.timeout ?? parseIntEnv('TIMEOUT_MS', 120000),
     verbose: cliOptions.verbose ?? process.env.VERBOSE === 'true',
     dryRun: cliOptions.dryRun ?? false,
+    debug: cliOptions.debug ?? process.env.DEBUG === 'true',
   };
 
   // Validate with zod

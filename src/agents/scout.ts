@@ -38,7 +38,7 @@ export async function runScout(
   config: Config
 ): Promise<ScoutOutput> {
   const prompt = buildScoutPrompt(commitMessage, doc);
-  return generate({ prompt, schema: ScoutOutputSchema, config });
+  return generate({ prompt, schema: ScoutOutputSchema, config, role: 'Scout' });
 }
 
 /**
@@ -54,7 +54,7 @@ export async function runScouts(
   }
 
   const prompts = docs.map(doc => buildScoutPrompt(commitMessage, doc));
-  const results = await generateBatch(prompts, ScoutOutputSchema, config);
+  const results = await generateBatch(prompts, ScoutOutputSchema, config, 'Scout');
 
   // Collect positive findings (where needs_change is true)
   const findings: ScoutFinding[] = [];

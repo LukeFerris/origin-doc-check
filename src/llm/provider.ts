@@ -5,6 +5,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import type { z } from 'zod';
 import type { Config } from '../config.js';
 import type { LLMProvider } from '../types.js';
+import { debugLogger } from '../debug/logger.js';
 
 /**
  * LLM generation options
@@ -13,6 +14,7 @@ interface GenerateOptions<T extends z.ZodType> {
   prompt: string;
   schema: T;
   config: Config;
+  role?: string; // For debug logging (e.g., 'Scout', 'Factory', 'Judge')
 }
 
 /**
@@ -45,9 +47,10 @@ function createModel(config: Config) {
 export async function generate<T extends z.ZodType>(
   options: GenerateOptions<T>
 ): Promise<z.infer<T>> {
-  const { prompt, schema, config } = options;
+  const { prompt, schema, config, role = 'Unknown' } = options;
 
   const model = createModel(config);
+  const startTime = Date.now();
 
   const result = await generateObject({
     model,
@@ -56,6 +59,9 @@ export async function generate<T extends z.ZodType>(
     temperature: 0, // Deterministic output
     maxRetries: 2,
   });
+
+  const durationMs = Date.now() - startTime;
+  debugLogger.llmCall(role, prompt, result.object, durationMs);
 
   return result.object;
 }
@@ -66,7 +72,8 @@ export async function generate<T extends z.ZodType>(
 export async function generateBatch<T extends z.ZodType>(
   prompts: string[],
   schema: T,
-  config: Config
+  config: Config,
+  role?: string
 ): Promise<Array<{ result: z.infer<T> | null; error: Error | null; index: number }>> {
   const { maxBatchSize } = config;
   const results: Array<{ result: z.infer<T> | null; error: Error | null; index: number }> = [];
@@ -77,9 +84,10 @@ export async function generateBatch<T extends z.ZodType>(
     const batchPromises = batch.map(async (prompt, batchIndex) => {
       const index = i + batchIndex;
       try {
-        const result = await generate({ prompt, schema, config });
+        const result = await generate({ prompt, schema, config, role: role ? `${role}[${index}]` : undefined });
         return { result, error: null, index };
       } catch (error) {
+        debugLogger.error(role ? `${role}[${index}]` : `Batch[${index}]`, error as Error);
         return { result: null, error: error as Error, index };
       }
     });

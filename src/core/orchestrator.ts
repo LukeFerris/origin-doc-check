@@ -3,6 +3,7 @@ import { scanDocsRoot, filterStagedDocs, isDocFile, getDocsFolderStructure } fro
 import { runScouts } from '../agents/scout.js';
 import { runFactory } from '../agents/factory.js';
 import { runJudge } from '../agents/judge.js';
+import { debugLogger } from '../debug/logger.js';
 import type { Config } from '../config.js';
 import type { ValidationResult } from '../types.js';
 
@@ -13,9 +14,11 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   const startTime = Date.now();
 
   // Step 1: Get commit message
+  debugLogger.event('Getting commit message');
   const commitMessage = getCommitMessage();
 
   if (!commitMessage) {
+    debugLogger.event('No commit message found');
     return {
       verdict: 'ERROR',
       commitMessage: '',
@@ -34,21 +37,33 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
     };
   }
 
+  debugLogger.event('Commit message found', { message: commitMessage.slice(0, 200) });
+
   if (config.verbose) {
     console.log(`Commit message: ${commitMessage.slice(0, 100)}...`);
   }
 
   // Step 2: Scan docs root for documentation files
+  debugLogger.event('Scanning docs root', { docsRoot: config.docsRoot });
   const allDocs = await scanDocsRoot(config.docsRoot);
+
+  debugLogger.event('Docs scanned', { count: allDocs.length, files: allDocs.map(d => d.relativePath) });
 
   if (config.verbose) {
     console.log(`Found ${allDocs.length} documentation files in ${config.docsRoot}`);
   }
 
   // Step 3: Get staged files and filter out staged docs
+  debugLogger.event('Getting staged files');
   const stagedPaths = getStagedFilePaths();
   const stagedDocPaths = stagedPaths.filter(isDocFile);
   const docsToAnalyze = filterStagedDocs(allDocs, stagedDocPaths);
+
+  debugLogger.event('Staged files filtered', {
+    totalStaged: stagedPaths.length,
+    stagedDocs: stagedDocPaths.length,
+    docsToAnalyze: docsToAnalyze.length,
+  });
 
   if (config.verbose) {
     console.log(`Staged files: ${stagedPaths.length} (${stagedDocPaths.length} docs)`);
@@ -57,6 +72,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
 
   // If dry run, return early
   if (config.dryRun) {
+    debugLogger.event('Dry run mode - skipping LLM calls');
     return {
       verdict: 'PASS',
       commitMessage,
@@ -75,9 +91,14 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   }
 
   // Step 4: Run Scouts + Factory in parallel
+  debugLogger.event('Starting Scouts + Factory in parallel', {
+    docsToAnalyze: docsToAnalyze.length,
+  });
   const scoutStart = Date.now();
   const factoryStart = Date.now();
   const folderStructure = getDocsFolderStructure(allDocs, config.docsRoot);
+
+  debugLogger.event('Folder structure generated', { structure: folderStructure });
 
   const [scoutFindings, factoryOutput] = await Promise.all([
     runScouts(commitMessage, docsToAnalyze, config),
@@ -87,15 +108,29 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   const scoutDuration = Date.now() - scoutStart;
   const factoryDuration = Date.now() - factoryStart;
 
+  debugLogger.event('Scouts + Factory completed', {
+    scoutFindings: scoutFindings.length,
+    factoryProposals: factoryOutput.new_files_required ? factoryOutput.proposed_files.length : 0,
+    scoutDurationMs: scoutDuration,
+    factoryDurationMs: factoryDuration,
+  });
+
   if (config.verbose) {
     console.log(`Scout findings: ${scoutFindings.length} files need changes`);
     console.log(`Factory proposal: ${factoryOutput.new_files_required ? factoryOutput.proposed_files.length : 0} new files`);
   }
 
   // Step 5: Judge synthesizes final verdict
+  debugLogger.event('Starting Judge synthesis');
   const judgeStart = Date.now();
   const judgeOutput = await runJudge(commitMessage, scoutFindings, factoryOutput, folderStructure, config);
   const judgeDuration = Date.now() - judgeStart;
+
+  debugLogger.event('Judge completed', {
+    verdict: judgeOutput.verdict,
+    requiredActions: judgeOutput.required_actions.length,
+    durationMs: judgeDuration,
+  });
 
   if (config.verbose) {
     console.log(`Judge verdict: ${judgeOutput.verdict}`);
