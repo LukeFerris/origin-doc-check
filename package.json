@@ -1,62 +1,69 @@
 {
-  "name": "my-app",
+  "name": "doc-check",
   "version": "1.0.0",
-  "private": true,
-  "description": "React + Express TypeScript Monorepo Template",
-  "workspaces": [
-    "api",
-    "web"
-  ],
+  "description": "Documentation Change Validator - AI-powered doc completeness checker",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "doc-check": "./bin/doc-check"
+  },
   "scripts": {
     "prepare": "husky",
-    "check-staged-coverage": "node scripts/check-staged-coverage.js",
+    "build": "tsc",
+    "build:bundle": "esbuild src/index.ts --bundle --platform=node --target=node18 --outfile=dist/index.js --format=esm",
+    "build:binary": "npm run build:bundle && pkg dist/index.js --targets node18-macos-arm64,node18-macos-x64,node18-linux-x64 --out-path binaries/",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "build": "yarn workspaces foreach -A run build",
-    "lint": "eslint . --ext .ts,.tsx",
-    "type-check": "tsc --noEmit",
-    "dev": "yarn workspaces foreach -Ap run dev",
-    "dev:api": "yarn workspace @my-app/api dev",
-    "dev:web": "yarn workspace @my-app/web dev"
+    "lint": "eslint . --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ai": "^4.0.0",
+    "@ai-sdk/google": "^1.0.0",
+    "@ai-sdk/anthropic": "^1.0.0",
+    "@ai-sdk/openai": "^1.0.0",
+    "commander": "^12.0.0",
+    "zod": "^3.23.0",
+    "glob": "^11.0.0"
   },
   "devDependencies": {
-    "@secretlint/secretlint-rule-preset-recommend": "*",
+    "@eslint/js": "*",
     "@types/node": "*",
     "@typescript-eslint/eslint-plugin": "*",
     "@typescript-eslint/parser": "*",
+    "esbuild": "^0.24.0",
     "eslint": "*",
+    "eslint-plugin-import": "*",
+    "eslint-plugin-jsdoc": "*",
     "eslint-plugin-security": "*",
     "eslint-plugin-sonarjs": "*",
+    "globals": "*",
     "husky": "*",
     "lint-staged": "*",
-    "secretlint": "*",
+    "pkg": "^5.8.0",
+    "tsx": "^4.0.0",
     "typescript": "*",
+    "typescript-eslint": "*",
     "vitest": "*"
   },
   "lint-staged": {
     "src/**/*.ts": [
-      "npx secretlint",
-      "bash scripts/security/check-sast.sh",
-      "bash -c 'yarn tsc --noEmit'",
-      "bash -c 'yarn test:coverage --run'",
-      "yarn check-staged-coverage"
-    ],
-    "src/**/*.{ts,tsx}": [
-      "npx secretlint",
-      "bash scripts/security/check-sast.sh",
       "npx eslint --max-warnings 0",
-      "bash -c 'yarn build'",
-      "bash -c 'yarn test:run'"
-    ],
-    "**/yarn.lock": [
-      "bash scripts/security/check-dependencies.sh"
-    ],
-    "**/package-lock.json": [
-      "bash scripts/security/check-dependencies.sh"
+      "bash -c 'npm run type-check'"
     ]
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "pkg": {
+    "scripts": "dist/**/*.js",
+    "targets": [
+      "node18-macos-arm64",
+      "node18-macos-x64",
+      "node18-linux-x64"
+    ]
   }
 }

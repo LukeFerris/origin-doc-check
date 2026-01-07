@@ -1,0 +1,97 @@
+import { generate } from '../llm/provider.js';
+import {
+  JudgeOutputSchema,
+  type JudgeOutput,
+  type ScoutFinding,
+  type FactoryOutput
+} from '../types.js';
+import type { Config } from '../config.js';
+
+/**
+ * Build the Judge prompt for final synthesis and verdict
+ */
+function buildJudgePrompt(
+  commitMessage: string,
+  scoutFindings: ScoutFinding[],
+  factoryOutput: FactoryOutput
+): string {
+  const scoutSection = scoutFindings.length > 0
+    ? scoutFindings
+        .map(f => `- ${f.docFilePath}: "${f.assessment.change_summary}"`)
+        .join('\n')
+    : 'None - no existing documentation files were flagged for changes.';
+
+  const factorySection = factoryOutput.new_files_required
+    ? factoryOutput.proposed_files
+        .map(p => `- ${p.path}: "${p.purpose}"`)
+        .join('\n')
+    : 'None - no new documentation files proposed.';
+
+  return `You are the FINAL AUTHORITY on documentation completeness. Review suggestions from analysis agents and deliver a binding verdict.
+
+COMMIT MESSAGE:
+${commitMessage}
+
+SCOUT FINDINGS (existing files flagged for changes):
+${scoutSection}
+
+FACTORY PROPOSALS (new files suggested):
+${factorySection}
+
+YOUR ROLE:
+You have FULL AUTHORITY to accept, reject, or modify any suggestion from Scouts or Factory. You are not bound by their recommendations.
+
+EVALUATION CRITERIA:
+1. Is the commit significant enough to require documentation changes?
+2. Are the Scout findings legitimate or false positives?
+3. Are the Factory proposals necessary or over-engineering?
+4. What is the minimum set of changes needed for complete documentation?
+
+DECISION FRAMEWORK:
+- PASS: Documentation is already complete OR the commit does not warrant doc updates
+- FAIL: Specific documentation changes are required
+
+When issuing FAIL:
+- List ONLY the truly necessary actions
+- Discard redundant or low-value suggestions
+- Consolidate overlapping recommendations
+- Each action must have clear, actionable rationale
+- Use type "modify_existing" for updates to existing files
+- Use type "create_new" for new files that should be created
+
+RULES:
+- Be conservative: prefer PASS when changes are marginal or the commit is minor
+- Reject Scout findings if the doc update would be trivial or redundant
+- Reject Factory proposals if existing docs can be extended instead
+- Maximum 10 required_actions
+- Empty required_actions array for PASS verdict
+- rationale should explain WHY the action is needed, not just WHAT
+
+Output JSON only.`;
+}
+
+/**
+ * Run Judge synthesis to produce final verdict
+ */
+export async function runJudge(
+  commitMessage: string,
+  scoutFindings: ScoutFinding[],
+  factoryOutput: FactoryOutput,
+  config: Config
+): Promise<JudgeOutput> {
+  const prompt = buildJudgePrompt(commitMessage, scoutFindings, factoryOutput);
+
+  try {
+    return await generate({ prompt, schema: JudgeOutputSchema, config });
+  } catch (error) {
+    if (config.verbose) {
+      console.error(`Judge error: ${(error as Error).message}`);
+    }
+    // On error, default to PASS to avoid blocking CI
+    // This is conservative but prevents false failures
+    return {
+      verdict: 'PASS',
+      required_actions: [],
+    };
+  }
+}

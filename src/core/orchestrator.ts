@@ -1,0 +1,118 @@
+import { getCommitMessage, getStagedFilePaths } from './git.js';
+import { scanDocsRoot, filterStagedDocs, isDocFile } from './scanner.js';
+import { runScouts } from '../agents/scout.js';
+import { runFactory } from '../agents/factory.js';
+import { runJudge } from '../agents/judge.js';
+import type { Config } from '../config.js';
+import type { ValidationResult } from '../types.js';
+
+/**
+ * Run the full documentation validation flow
+ */
+export async function runValidation(config: Config): Promise<ValidationResult> {
+  const startTime = Date.now();
+
+  // Step 1: Get commit message
+  const commitMessage = getCommitMessage();
+
+  if (!commitMessage) {
+    return {
+      verdict: 'ERROR',
+      commitMessage: '',
+      scoutFindings: [],
+      factoryOutput: null,
+      judgeOutput: null,
+      error: 'No commit message found. Run this during a git commit or provide a commit message.',
+      stats: {
+        docsScanned: 0,
+        docsSkipped: 0,
+        scoutDurationMs: 0,
+        factoryDurationMs: 0,
+        judgeDurationMs: 0,
+        totalDurationMs: Date.now() - startTime,
+      },
+    };
+  }
+
+  if (config.verbose) {
+    console.log(`Commit message: ${commitMessage.slice(0, 100)}...`);
+  }
+
+  // Step 2: Scan docs root for documentation files
+  const allDocs = await scanDocsRoot(config.docsRoot);
+
+  if (config.verbose) {
+    console.log(`Found ${allDocs.length} documentation files in ${config.docsRoot}`);
+  }
+
+  // Step 3: Get staged files and filter out staged docs
+  const stagedPaths = getStagedFilePaths();
+  const stagedDocPaths = stagedPaths.filter(isDocFile);
+  const docsToAnalyze = filterStagedDocs(allDocs, stagedDocPaths);
+
+  if (config.verbose) {
+    console.log(`Staged files: ${stagedPaths.length} (${stagedDocPaths.length} docs)`);
+    console.log(`Docs to analyze: ${docsToAnalyze.length}`);
+  }
+
+  // If dry run, return early
+  if (config.dryRun) {
+    return {
+      verdict: 'PASS',
+      commitMessage,
+      scoutFindings: [],
+      factoryOutput: null,
+      judgeOutput: null,
+      stats: {
+        docsScanned: allDocs.length,
+        docsSkipped: stagedDocPaths.length,
+        scoutDurationMs: 0,
+        factoryDurationMs: 0,
+        judgeDurationMs: 0,
+        totalDurationMs: Date.now() - startTime,
+      },
+    };
+  }
+
+  // Step 4: Run Scouts + Factory in parallel
+  const scoutStart = Date.now();
+  const factoryStart = Date.now();
+
+  const [scoutFindings, factoryOutput] = await Promise.all([
+    runScouts(commitMessage, docsToAnalyze, config),
+    runFactory(commitMessage, allDocs, config),
+  ]);
+
+  const scoutDuration = Date.now() - scoutStart;
+  const factoryDuration = Date.now() - factoryStart;
+
+  if (config.verbose) {
+    console.log(`Scout findings: ${scoutFindings.length} files need changes`);
+    console.log(`Factory proposal: ${factoryOutput.new_files_required ? factoryOutput.proposed_files.length : 0} new files`);
+  }
+
+  // Step 5: Judge synthesizes final verdict
+  const judgeStart = Date.now();
+  const judgeOutput = await runJudge(commitMessage, scoutFindings, factoryOutput, config);
+  const judgeDuration = Date.now() - judgeStart;
+
+  if (config.verbose) {
+    console.log(`Judge verdict: ${judgeOutput.verdict}`);
+  }
+
+  return {
+    verdict: judgeOutput.verdict,
+    commitMessage,
+    scoutFindings,
+    factoryOutput,
+    judgeOutput,
+    stats: {
+      docsScanned: allDocs.length,
+      docsSkipped: stagedDocPaths.length,
+      scoutDurationMs: scoutDuration,
+      factoryDurationMs: factoryDuration,
+      judgeDurationMs: judgeDuration,
+      totalDurationMs: Date.now() - startTime,
+    },
+  };
+}

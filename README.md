@@ -1,140 +1,160 @@
-# Agentic Base Template
+# doc-check
 
-A monorepo template designed to maximise LLM coding agent output quality through pre-wired tooling that integrates with standard developer workflows.
+AI-powered documentation change validator for agent-authored repositories.
 
-## Design Philosophy
+## Overview
 
-**Goal:** Maximise LLM coding agent output quality without coupling to any specific agent or framework.
+`doc-check` ensures documentation remains a commit-time invariant by using a multi-role LLM reasoning loop to determine if documentation changes are required.
 
-This template deliberately avoids agent-specific integrations (e.g., Claude Code hooks, Cursor rules) in favour of emerging global standards that work across all coding agents:
+**The Three Roles:**
 
-- **agents.md** - Agent-readable project context files
-- **MCP (Model Context Protocol)** - Standardised tool integration
-- **Standard Git Pre-commit hooks** - Immediate feedback loops that catch errors before they compound
+1. **Scouts** - Analyze each existing documentation file to determine if it needs updates based on the commit
+2. **Factory** - Speculates on whether new documentation files should be created
+3. **Judge** - Synthesizes all findings and delivers a final authoritative verdict
 
-Teams can layer agent-specific optimisations on top as needed, but the base remains portable.
+## Installation
 
-## Why Pre-Commit Hooks Matter for Agents
+### Via Homebrew (macOS/Linux)
 
-LLM coding agents produce higher quality output when they receive fast, specific feedback. Pre-commit hooks create a tight feedback loop:
-
-1. Agent writes code
-2. Commit attempt triggers validation
-3. Failures provide specific, actionable error messages
-4. Agent iterates with clear context
-
-This prevents error accumulation and gives agents the same guardrails human developers rely on.
-
-## Pre-Commit Flow
-
-Each category addresses a specific class of error.
-
-The current setup is for React Typescript/Node.js. The tools used depend on your tech stack (see below notes for how to update to your stack):
-
-| Category | Purpose | Current Tool |
-|----------|---------|--------------|
-| **Linting** | Code quality, style and structure. Enforces small files with JSDoc comments and low complexity (stops agents building crazy files) | ESLint |
-| **Unit Tests** | Verify no regressions and enforce >97% code coverage across functions, branches and lines | Vitest |
-| **Security (SAST)** | Catch vulnerabilities and anti-patterns early | Semgrep |
-| **Secret Detection** | Block credentials | Secretlint |
-| **Type Safety** | Static type verification | TypeScript (`tsc --noEmit`) |
-| **Build** | Confirm project compiles | Vite / tsc |
-| **Dependency Scan** | Block vulnerable packages | OSV-Scanner |
-
-If any step fails, the commit is blocked with specific error output which the agent can immediately use.
-
-## Current Tech Stack
-
-This template is currently configured for a **TypeScript React + Node.js/Express** stack. The pre-commit tooling uses JavaScript/TypeScript-specific tools.
-
-The categories above are universal, but the tools will differ by language. For example:
-
-| Category    | TypeScript/Node.js | Python             |
-| ----------- | ------------------ | ------------------ |
-| Linting     | ESLint             | Ruff / Flake8      |
-| Type Safety | TypeScript         | mypy / Pyright     |
-| Unit Tests  | Vitest             | pytest             |
-| Build       | Vite / tsc         | N/A or PyInstaller |
-
-### Changing the Tech Stack
-
-To adapt this template to a different stack, use your coding agent with a prompt like:
-
-```
-Update this repository to use Python/FastAPI instead of TypeScript/Express
-for the backend. Replace the pre-commit tooling as follows:
-- ESLint → Ruff
-- TypeScript → mypy
-- Vitest → pytest
-- Update lint-staged configuration in package.json (or migrate to pre-commit framework)
-- Update the agent.md files to reflect the new stack
-- Keep Secretlint, Semgrep, and OSV-Scanner as they are language-agnostic
+```bash
+brew tap yourusername/doc-check
+brew install doc-check
 ```
 
-The agent will update the tooling while preserving the feedback loop structure.
+### Via npm
 
-## Integrated Tools
+```bash
+npm install -g doc-check
+```
 
-Each tool is wired into the pre-commit flow via [lint-staged](https://github.com/lint-staged/lint-staged) and [Husky](https://typicode.github.io/husky/).
+### From GitHub Releases
 
-### TypeScript Compiler (`tsc --noEmit`)
+Download the binary for your platform from [Releases](https://github.com/yourusername/doc-check/releases).
 
-**What it does:** Static type checking without emitting files.
+## Usage
 
-**Pre-commit integration:** Runs on all staged `.ts` and `.tsx` files.
+```bash
+# Run validation with Google Gemini (default)
+export GOOGLE_API_KEY=your-key
+doc-check
 
-**Why it helps agents:** Type errors are caught immediately with precise file/line locations. Agents receive structured feedback about type mismatches, missing properties, and incorrect function signatures rather than runtime failures.
+# Use Claude
+export ANTHROPIC_API_KEY=your-key
+doc-check --model claude-haiku-4-5
 
-### ESLint
+# Use GPT
+export OPENAI_API_KEY=your-key
+doc-check --model gpt-5.2
 
-**What it does:** Code quality and style enforcement with security-focused plugins.
+# With options
+doc-check --docs-root docs/ --output json --verbose
+```
 
-**Pre-commit integration:** Runs with `--max-warnings 0` on staged TypeScript files.
+### Options
 
-**Why it helps agents:** Enforces consistent patterns the agent can learn from. Security plugins (`eslint-plugin-security`, `eslint-plugin-sonarjs`) catch common vulnerabilities before they're committed.
+| Option | Description | Default |
+|--------|-------------|---------|
+| `-m, --model <model>` | LLM model to use | `gemini-3-flash` |
+| `-d, --docs-root <path>` | Documentation directory | `documentation/` |
+| `-b, --max-batch-size <n>` | Max docs per scout batch | `30` |
+| `-o, --output <format>` | Output format: text, json | `text` |
+| `-t, --timeout <ms>` | Timeout in milliseconds | `120000` |
+| `-v, --verbose` | Enable verbose output | - |
+| `--dry-run` | Show what would be analyzed | - |
+| `--list-models` | List supported models | - |
 
-### Vitest (Unit Tests + Coverage)
+### Exit Codes
 
-**What it does:** Fast test runner with coverage reporting.
+| Code | Meaning |
+|------|---------|
+| 0 | PASS - documentation is complete |
+| 1 | FAIL - documentation changes required |
+| 2 | ERROR - system/config/API failure |
 
-**Pre-commit integration:** Runs tests with coverage thresholds (80% default).
+## Supported Models
 
-**Why it helps agents:** Failed tests provide concrete examples of expected vs actual behaviour. Coverage requirements ensure agents write tests alongside implementation, improving code correctness.
+### Google Gemini (requires `GOOGLE_API_KEY`)
+- `gemini-3-flash` (default) - Fast and capable
+- `gemini-3-pro` - Pro tier with enhanced reasoning
+- `gemini-2.0-flash` - Previous generation
 
-### Secretlint
+### Anthropic Claude (requires `ANTHROPIC_API_KEY`)
+- `claude-opus-4-5` - Most capable
+- `claude-sonnet-4-5` - Balanced
+- `claude-haiku-4-5` - Fast and efficient
 
-**What it does:** Scans for hardcoded credentials, API keys, and secrets.
+### OpenAI GPT (requires `OPENAI_API_KEY`)
+- `gpt-5.2` - Latest flagship
+- `gpt-5.1` - Previous flagship
+- `gpt-5-mini` - Smaller variant
+- `gpt-4.1` - GPT-4.1 family
+- `gpt-4.1-mini` - Smaller GPT-4.1
 
-**Pre-commit integration:** Runs on all staged files before any other checks.
+## Pre-commit Integration
 
-**Why it helps agents:** Prevents agents from accidentally committing placeholder credentials or example API keys. Catches AWS keys, GitHub tokens, private keys, and high-entropy strings.
+Add to your `package.json`:
 
-**Configuration:** [.secretlintrc.json](.secretlintrc.json)
+```json
+{
+  "lint-staged": {
+    "**/*.{ts,tsx,js,jsx}": [
+      "doc-check"
+    ]
+  }
+}
+```
 
-### Semgrep (SAST)
+Or use the shell wrapper for graceful fallback:
 
-**What it does:** Static Application Security Testing using pattern matching.
+```bash
+#!/bin/bash
+if command -v doc-check &> /dev/null; then
+    doc-check "$@"
+else
+    echo "Warning: doc-check not installed, skipping documentation validation"
+    exit 0
+fi
+```
 
-**Pre-commit integration:** Runs OWASP Top 10 and TypeScript-specific security rules.
+## Environment Variables
 
-**Why it helps agents:** Catches security anti-patterns (XSS, injection, path traversal) with explanations. Agents learn to avoid these patterns in future generations.
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `LLM_MODEL` | No | `gemini-3-flash` | Model to use |
+| `GOOGLE_API_KEY` | If using Gemini | - | Google API key |
+| `ANTHROPIC_API_KEY` | If using Claude | - | Anthropic API key |
+| `OPENAI_API_KEY` | If using GPT | - | OpenAI API key |
+| `DOCS_ROOT` | No | `documentation/` | Docs directory |
+| `MAX_BATCH_SIZE` | No | `30` | Scout batch size |
+| `OUTPUT_FORMAT` | No | `text` | Output format |
+| `TIMEOUT_MS` | No | `120000` | Request timeout |
 
-**Script:** [scripts/security/check-sast.sh](scripts/security/check-sast.sh)
+## How It Works
 
-### OSV-Scanner (Dependency Scanning)
+1. **Read commit message** - Used as the authoritative intent summary
+2. **Scan documentation** - Find all docs in `DOCS_ROOT`
+3. **Filter staged docs** - Skip docs already being committed (assumed correct)
+4. **Run Scouts + Factory** - Parallel analysis of existing and potential new docs
+5. **Judge synthesizes** - Final verdict with required actions
 
-**What it does:** Checks dependencies against the Open Source Vulnerabilities database.
+The Judge has full authority to accept, reject, or modify Scout and Factory suggestions. Only the Judge's verdict matters.
 
-**Pre-commit integration:** Runs when `yarn.lock` or `package-lock.json` is modified.
+## Development
 
-**Why it helps agents:** Prevents introduction of known-vulnerable dependencies. Forces agents to find patched versions or alternatives.
+```bash
+# Install dependencies
+npm install
 
-**Script:** [scripts/security/check-dependencies.sh](scripts/security/check-dependencies.sh)
+# Run in development
+npm run dev
 
-## Agent Context Files
+# Build
+npm run build
 
-### CLAUDE.md / agents.md
+# Build binaries
+npm run build:binary
+```
 
-Located at root and in each workspace (`api/`, `web/`).
+## License
 
-Deliberately short and simple - only directs the agent to the documentation folder.
+MIT

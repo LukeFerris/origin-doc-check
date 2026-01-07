@@ -1,0 +1,134 @@
+import { z } from 'zod';
+import type { LLMProvider, OutputFormat } from './types.js';
+
+/**
+ * Supported models mapped to their providers
+ */
+const MODEL_PROVIDER_MAP: Record<string, LLMProvider> = {
+  // Google Gemini
+  'gemini-3-flash': 'google',
+  'gemini-3-pro': 'google',
+  'gemini-2.0-flash': 'google',
+  // Anthropic Claude
+  'claude-opus-4-5': 'anthropic',
+  'claude-sonnet-4-5': 'anthropic',
+  'claude-haiku-4-5': 'anthropic',
+  // OpenAI GPT
+  'gpt-5.2': 'openai',
+  'gpt-5.1': 'openai',
+  'gpt-5-mini': 'openai',
+  'gpt-4.1': 'openai',
+  'gpt-4.1-mini': 'openai',
+};
+
+/**
+ * Get the provider for a given model
+ */
+export function getProviderForModel(model: string): LLMProvider {
+  const provider = MODEL_PROVIDER_MAP[model];
+  if (!provider) {
+    // Try prefix matching for flexibility
+    if (model.startsWith('gemini-')) return 'google';
+    if (model.startsWith('claude-')) return 'anthropic';
+    if (model.startsWith('gpt-')) return 'openai';
+    throw new Error(`Unknown model: ${model}. Supported models: ${Object.keys(MODEL_PROVIDER_MAP).join(', ')}`);
+  }
+  return provider;
+}
+
+/**
+ * Get the API key environment variable name for a provider
+ */
+export function getApiKeyEnvVar(provider: LLMProvider): string {
+  switch (provider) {
+    case 'google': return 'GOOGLE_API_KEY';
+    case 'anthropic': return 'ANTHROPIC_API_KEY';
+    case 'openai': return 'OPENAI_API_KEY';
+  }
+}
+
+/**
+ * Configuration schema
+ */
+const ConfigSchema = z.object({
+  model: z.string().default('gemini-3-flash'),
+  docsRoot: z.string().default('documentation/'),
+  maxBatchSize: z.number().int().positive().default(30),
+  outputFormat: z.enum(['text', 'json']).default('text'),
+  timeoutMs: z.number().int().positive().default(120000),
+  verbose: z.boolean().default(false),
+  dryRun: z.boolean().default(false),
+});
+
+export type Config = z.infer<typeof ConfigSchema> & {
+  provider: LLMProvider;
+  apiKey: string;
+};
+
+/**
+ * CLI options that can override config
+ */
+export interface CLIOptions {
+  model?: string;
+  docsRoot?: string;
+  maxBatchSize?: number;
+  output?: OutputFormat;
+  timeout?: number;
+  verbose?: boolean;
+  dryRun?: boolean;
+}
+
+/**
+ * Load and validate configuration from environment and CLI options
+ */
+export function loadConfig(cliOptions: CLIOptions = {}): Config {
+  // Build raw config from env vars and CLI options
+  const rawConfig = {
+    model: cliOptions.model ?? process.env.LLM_MODEL ?? 'gemini-3-flash',
+    docsRoot: cliOptions.docsRoot ?? process.env.DOCS_ROOT ?? 'documentation/',
+    maxBatchSize: cliOptions.maxBatchSize ?? parseIntEnv('MAX_BATCH_SIZE', 30),
+    outputFormat: cliOptions.output ?? (process.env.OUTPUT_FORMAT as OutputFormat) ?? 'text',
+    timeoutMs: cliOptions.timeout ?? parseIntEnv('TIMEOUT_MS', 120000),
+    verbose: cliOptions.verbose ?? process.env.VERBOSE === 'true',
+    dryRun: cliOptions.dryRun ?? false,
+  };
+
+  // Validate with zod
+  const parsed = ConfigSchema.parse(rawConfig);
+
+  // Determine provider from model
+  const provider = getProviderForModel(parsed.model);
+
+  // Get API key for provider
+  const apiKeyEnvVar = getApiKeyEnvVar(provider);
+  const apiKey = process.env[apiKeyEnvVar];
+
+  if (!apiKey) {
+    throw new Error(
+      `Missing API key: ${apiKeyEnvVar} environment variable is required for model ${parsed.model}`
+    );
+  }
+
+  return {
+    ...parsed,
+    provider,
+    apiKey,
+  };
+}
+
+/**
+ * Parse integer from environment variable with default
+ */
+function parseIntEnv(name: string, defaultValue: number): number {
+  const value = process.env[name];
+  if (!value) return defaultValue;
+  const parsed = parseInt(value, 10);
+  return isNaN(parsed) ? defaultValue : parsed;
+}
+
+/**
+ * Get list of supported models
+ */
+export function getSupportedModels(): string[] {
+  return Object.keys(MODEL_PROVIDER_MAP);
+}
