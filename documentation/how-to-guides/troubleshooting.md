@@ -98,14 +98,36 @@ doc-check --verbose --dry-run
 
 **Symptom**: doc-check fails because no commit message is available.
 
-**Context**: doc-check reads the pending commit message from git's staged state.
+**Context**: doc-check reads the commit message from the file path provided via `--commit-msg-file`, falling back to `.git/COMMIT_EDITMSG`.
 
 **Solutions**:
-- When running manually, ensure you have staged changes with a commit message
-- For testing, create a dummy commit message:
+- Ensure doc-check is run from the **commit-msg hook** (not pre-commit) with the file path:
   ```bash
-  git commit --allow-empty -m "test: documentation check"
+  # .husky/commit-msg
+  doc-check --commit-msg-file "$1"
   ```
+- When running manually for testing, provide a commit message file:
+  ```bash
+  echo "test: documentation check" > /tmp/test-msg
+  doc-check --commit-msg-file /tmp/test-msg
+  ```
+- Check that `.git/COMMIT_EDITMSG` exists if not using `--commit-msg-file`
+
+### Wrong Commit Message Being Analyzed
+
+**Symptom**: doc-check analyzes an old/different commit message than expected.
+
+**Cause**: Running doc-check from pre-commit hook or lint-staged, where the commit message may not be finalized yet.
+
+**Solution**: Use the commit-msg hook instead:
+```bash
+# .husky/commit-msg (correct)
+doc-check --commit-msg-file "$1"
+
+# NOT .husky/pre-commit (incorrect - message not available)
+```
+
+The commit-msg hook runs after you enter your commit message and receives the message file path as `$1`.
 
 ### Staged Docs Being Analyzed
 

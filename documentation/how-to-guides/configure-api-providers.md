@@ -118,7 +118,7 @@ See `.env.example` for a template.
 ### Cost Considerations
 
 Faster/smaller models are significantly cheaper:
-- Mini/Haiku/Flash models: Best for frequent pre-commit checks
+- Mini/Haiku/Flash models: Best for frequent commit checks
 - Pro/Opus/5.x models: Use for final validation or complex changes
 
 ## Overriding the Default Model

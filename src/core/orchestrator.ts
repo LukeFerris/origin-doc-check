@@ -14,8 +14,8 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   const startTime = Date.now();
 
   // Step 1: Get commit message
-  debugLogger.event('Getting commit message');
-  const commitMessage = getCommitMessage();
+  debugLogger.event('Getting commit message', { commitMsgFile: config.commitMsgFile });
+  const commitMessage = getCommitMessage(config.commitMsgFile);
 
   if (!commitMessage) {
     debugLogger.event('No commit message found');
@@ -123,7 +123,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   // Step 5: Judge synthesizes final verdict
   debugLogger.event('Starting Judge synthesis');
   const judgeStart = Date.now();
-  const judgeOutput = await runJudge(commitMessage, scoutFindings, factoryOutput, folderStructure, config);
+  const judgeOutput = await runJudge(commitMessage, scoutFindings, factoryOutput, folderStructure, stagedDocPaths, config);
   const judgeDuration = Date.now() - judgeStart;
 
   debugLogger.event('Judge completed', {

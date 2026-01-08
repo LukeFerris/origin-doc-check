@@ -6,7 +6,7 @@ Practical, step-by-step guides for common doc-check tasks.
 
 ### Setup & Installation
 
-- [Set Up Pre-Commit Hooks](setup-pre-commit-hooks.md) - Integrate doc-check with husky and lint-staged for automatic validation on every commit
+- [Set Up Git Hooks](setup-pre-commit-hooks.md) - Integrate doc-check with husky using the commit-msg hook for reliable commit message access
 
 ### Configuration
 

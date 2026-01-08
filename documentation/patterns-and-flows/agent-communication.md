@@ -117,7 +117,7 @@ Constraints:
 
 ### Judge Input
 
-Judge receives all upstream outputs:
+Judge receives all upstream outputs plus context about staged docs:
 
 ```typescript
 interface JudgeInput {
@@ -125,8 +125,11 @@ interface JudgeInput {
   scoutFindings: ScoutFinding[];  // Only positive findings
   factoryOutput: FactoryOutput;
   folderStructure: string;
+  stagedDocPaths: string[];       // Doc files already staged (being updated)
 }
 ```
+
+The `stagedDocPaths` field tells the Judge which documentation files are already being updated in the current commit. This prevents the Judge from requesting new files when staged files already cover the topic.
 
 ### Judge Output
 

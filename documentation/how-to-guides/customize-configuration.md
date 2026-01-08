@@ -134,12 +134,12 @@ doc-check:
 
 ## Common Configurations
 
-### Fast Pre-Commit Hook
+### Fast Commit Hook
 
-Optimize for speed in pre-commit:
+Optimize for speed in the commit-msg hook:
 
 ```bash
-doc-check --model gpt-4.1-mini --max-batch-size 50 --timeout 60000
+doc-check --commit-msg-file "$1" --model gpt-4.1-mini --max-batch-size 50 --timeout 60000
 ```
 
 ### Thorough CI Validation

@@ -8,13 +8,15 @@ The validation flow is a pipeline that processes a git commit and produces a PAS
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        Pre-commit Hook                          │
+│                        commit-msg Hook                          │
+│                  (receives commit msg file as $1)               │
 └─────────────────────────────────────────────────────────────────┘
                                │
                                ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │  1. Git Context Extraction                                      │
-│     • Read commit message from .git/COMMIT_EDITMSG              │
+│     • Read commit message from --commit-msg-file path           │
+│     • Fallback to .git/COMMIT_EDITMSG if not provided           │
 │     • Get list of staged files via git diff --cached            │
 └─────────────────────────────────────────────────────────────────┘
                                │
@@ -64,11 +66,16 @@ The validation flow is a pipeline that processes a git commit and produces a PAS
 The flow begins by extracting context from the git environment:
 
 ```typescript
-const commitMessage = getCommitMessage();  // From .git/COMMIT_EDITMSG
+const commitMessage = getCommitMessage(config.commitMsgFile);  // From --commit-msg-file or COMMIT_EDITMSG
 const stagedPaths = getStagedFilePaths();  // From git diff --cached
 ```
 
-The commit message is read from `.git/COMMIT_EDITMSG`, which is populated by git during the commit process. If unavailable, it falls back to the last commit message.
+The commit message is resolved in priority order:
+1. **Explicit file path** - From `--commit-msg-file` (passed by commit-msg hook as `$1`)
+2. **COMMIT_EDITMSG** - Standard `.git/COMMIT_EDITMSG` location
+3. **Empty string** - If no message found (results in ERROR verdict)
+
+Using the commit-msg hook with `--commit-msg-file "$1"` ensures reliable access to the actual commit message being submitted.
 
 ### 2. Documentation Scanning
 

@@ -165,4 +165,4 @@ LLM_MODEL=claude-haiku-4-5
 
 - [Configure API Providers](configure-api-providers.md) - Detailed provider setup
 - [Customize Configuration](customize-configuration.md) - All configuration options
-- [Set Up Pre-Commit Hooks](setup-pre-commit-hooks.md) - Automate validation
+- [Set Up Git Hooks](setup-pre-commit-hooks.md) - Automate validation

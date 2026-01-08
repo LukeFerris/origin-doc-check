@@ -5,6 +5,8 @@ AI-powered documentation change validator CLI tool.
 ## Primary rules (do not remove)
 
 - Always commit your changes as the last thing you do
+- Post commit you must finish with a summary of the pre-commit hooks status that ran during the commit and their outcomes.
+- Never use --no-verify to skip pre-commit checks
 
 ## Project Structure
 

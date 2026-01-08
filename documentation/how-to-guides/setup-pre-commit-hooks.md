@@ -1,6 +1,14 @@
-# How to Set Up Pre-Commit Hooks
+# How to Set Up Git Hooks
 
-This guide walks you through integrating doc-check with your git pre-commit workflow using husky and lint-staged.
+This guide walks you through integrating doc-check with your git workflow using husky.
+
+## Why commit-msg Hook?
+
+doc-check uses the **commit-msg** hook (not pre-commit) because:
+
+1. **Reliable commit message access**: The commit-msg hook receives the actual commit message file path as `$1`, ensuring doc-check always analyzes the correct message
+2. **Correct timing**: Runs after you've written your commit message, so doc-check knows what you're committing
+3. **Works with all git clients**: Same behavior whether using CLI, IDE, or GUI tools
 
 ## Prerequisites
 
@@ -8,10 +16,10 @@ This guide walks you through integrating doc-check with your git pre-commit work
 - An existing npm/yarn project
 - Git repository initialized
 
-## Step 1: Install Required Dependencies
+## Step 1: Install Husky
 
 ```bash
-npm install --save-dev husky lint-staged
+npm install --save-dev husky
 ```
 
 ## Step 2: Initialize Husky
@@ -22,66 +30,69 @@ npx husky init
 
 This creates a `.husky/` directory and adds a `prepare` script to your package.json.
 
-## Step 3: Configure lint-staged
+## Step 3: Create the commit-msg Hook
 
-Add a `lint-staged` configuration to your `package.json`:
-
-```json
-{
-  "lint-staged": {
-    "**/*.{ts,tsx,js,jsx,py,go,rs}": [
-      "doc-check"
-    ]
-  }
-}
-```
-
-This runs doc-check whenever code files are staged for commit.
-
-## Step 4: Create the Pre-Commit Hook
-
-Create or edit `.husky/pre-commit`:
+Create `.husky/commit-msg`:
 
 ```bash
 #!/bin/sh
-npx lint-staged
+doc-check --commit-msg-file "$1"
 ```
 
 Make it executable:
 
 ```bash
-chmod +x .husky/pre-commit
+chmod +x .husky/commit-msg
 ```
 
-## Step 5: Add Graceful Fallback (Optional)
+## Step 4: Add Graceful Fallback (Recommended)
 
-For teams where not everyone has doc-check installed, use a wrapper script:
+For teams where doc-check may not always be available, use a wrapper script:
 
 ```bash
 #!/bin/bash
-# scripts/doc-check-wrapper.sh
+# scripts/run-doc-check.sh
 
-if command -v doc-check &> /dev/null; then
-    doc-check "$@"
-else
-    echo "Warning: doc-check not installed, skipping documentation validation"
+# Source .env file if it exists
+if [ -f ".env" ]; then
+    set -a
+    source .env
+    set +a
+fi
+
+# Check if any LLM API key is set
+if [ -z "$GOOGLE_API_KEY" ] && [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
+    echo "doc-check: No API key found. Skipping documentation validation."
     exit 0
 fi
+
+# Check if doc-check is available
+if ! command -v doc-check &> /dev/null; then
+    echo "doc-check: Not installed. Skipping documentation validation."
+    exit 0
+fi
+
+# Run doc-check with the commit message file
+doc-check --commit-msg-file "$1"
+exit_code=$?
+
+# Exit code 2 = ERROR (allow commit with warning)
+if [ $exit_code -eq 2 ]; then
+    echo "doc-check: System error occurred. Allowing commit."
+    exit 0
+fi
+
+exit $exit_code
 ```
 
-Then reference this script in your lint-staged config:
+Then update `.husky/commit-msg`:
 
-```json
-{
-  "lint-staged": {
-    "**/*.{ts,tsx,js,jsx}": [
-      "./scripts/doc-check-wrapper.sh"
-    ]
-  }
-}
+```bash
+#!/bin/sh
+bash scripts/run-doc-check.sh "$1"
 ```
 
-## Step 6: Set Up Environment Variables
+## Step 5: Set Up Environment Variables
 
 Ensure your API key is available. Add to your shell profile (`.bashrc`, `.zshrc`, etc.):
 
@@ -93,37 +104,71 @@ export ANTHROPIC_API_KEY=your-key-here
 export GOOGLE_API_KEY=your-key-here
 ```
 
-Alternatively, use a `.env` file with [dotenv](https://github.com/motdotla/dotenv) or similar.
+Or use a `.env` file in your project root:
+
+```bash
+OPENAI_API_KEY=your-key-here
+```
 
 ## Verifying the Setup
 
 1. Make a code change
 2. Stage the change: `git add .`
-3. Attempt to commit: `git commit -m "test: verify doc-check hook"`
-4. doc-check should run and either PASS or FAIL based on documentation completeness
+3. Commit with a message: `git commit -m "feat: add new feature"`
+4. doc-check runs and either PASS or FAIL based on documentation completeness
+
+## Combining with lint-staged
+
+If you also use lint-staged for linting/formatting, keep it in the pre-commit hook:
+
+```bash
+# .husky/pre-commit
+npx lint-staged
+```
+
+```bash
+# .husky/commit-msg
+bash scripts/run-doc-check.sh "$1"
+```
+
+This ensures:
+- pre-commit: Runs linters and formatters via lint-staged
+- commit-msg: Runs doc-check with the correct commit message
 
 ## Troubleshooting
 
 ### Hook not running
 
 - Verify husky is initialized: check for `.husky/` directory
-- Ensure the pre-commit hook is executable
+- Ensure the commit-msg hook is executable: `chmod +x .husky/commit-msg`
 - Run `npx husky` to verify husky is working
+
+### Wrong commit message being used
+
+- Ensure you're using the commit-msg hook (not pre-commit)
+- Verify `$1` is being passed to doc-check via `--commit-msg-file`
 
 ### doc-check not found
 
 - Install globally: `npm install -g doc-check`
+- Or add to your project: `npm install --save-dev doc-check`
 - Or use the graceful fallback wrapper script
 
 ### API key errors
 
 - Verify your API key environment variable is set
 - Check that the key is valid and has appropriate permissions
+- Ensure `.env` file is in the project root if using that method
 
 ## Example Complete Setup
 
-Here's a minimal `package.json` with everything configured:
+`.husky/commit-msg`:
+```bash
+#!/bin/sh
+doc-check --commit-msg-file "$1"
+```
 
+`package.json`:
 ```json
 {
   "name": "my-project",
@@ -131,13 +176,7 @@ Here's a minimal `package.json` with everything configured:
     "prepare": "husky"
   },
   "devDependencies": {
-    "husky": "^9.0.0",
-    "lint-staged": "^15.0.0"
-  },
-  "lint-staged": {
-    "**/*.{ts,tsx,js,jsx}": [
-      "doc-check"
-    ]
+    "husky": "^9.0.0"
   }
 }
 ```

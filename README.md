@@ -61,6 +61,8 @@ doc-check --docs-root docs/ --output json --verbose
 | `-t, --timeout <ms>` | Timeout in milliseconds | `120000` |
 | `-v, --verbose` | Enable verbose output | - |
 | `--dry-run` | Show what would be analyzed | - |
+| `--debug` | Enable debug logging | - |
+| `--commit-msg-file <path>` | Path to commit message file | - |
 | `--list-models` | List supported models | - |
 
 ### Exit Codes
@@ -90,31 +92,30 @@ doc-check --docs-root docs/ --output json --verbose
 - `gpt-4.1` - GPT-4.1 family
 - `gpt-4.1-mini` - Smaller GPT-4.1
 
-## Pre-commit Integration
+## Git Hook Integration
 
-Add to your `package.json`:
+doc-check uses the `commit-msg` hook to reliably access the commit message. Create `.husky/commit-msg`:
 
-```json
-{
-  "lint-staged": {
-    "**/*.{ts,tsx,js,jsx}": [
-      "doc-check"
-    ]
-  }
-}
+```bash
+#!/bin/sh
+doc-check --commit-msg-file "$1"
 ```
 
-Or use the shell wrapper for graceful fallback:
+The `--commit-msg-file` flag accepts the commit message file path that git passes to the hook as `$1`.
+
+For graceful fallback when doc-check isn't installed:
 
 ```bash
 #!/bin/bash
 if command -v doc-check &> /dev/null; then
-    doc-check "$@"
+    doc-check --commit-msg-file "$1"
 else
     echo "Warning: doc-check not installed, skipping documentation validation"
     exit 0
 fi
 ```
+
+See [How to Set Up Git Hooks](documentation/how-to-guides/setup-pre-commit-hooks.md) for detailed instructions.
 
 ## Environment Variables
 

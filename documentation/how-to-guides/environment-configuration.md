@@ -178,3 +178,8 @@ To override, set `LLM_MODEL` explicitly:
 export LLM_MODEL=claude-haiku-4-5
 doc-check
 ```
+
+## Related Guides
+
+- [Set Up Git Hooks](setup-pre-commit-hooks.md) - Configure the commit-msg hook
+- [Configure API Providers](configure-api-providers.md) - Provider-specific setup

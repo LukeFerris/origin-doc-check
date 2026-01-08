@@ -5,9 +5,22 @@ import type { StagedFile } from '../types.js';
 
 /**
  * Get the commit message from git
- * Reads from .git/COMMIT_EDITMSG if available, otherwise returns empty
+ *
+ * @param commitMsgFile - Optional path to commit message file (passed by commit-msg hook as $1)
+ * @returns The commit message content
+ *
+ * Resolution order:
+ * 1. Explicit file path (from commit-msg hook's $1 argument)
+ * 2. .git/COMMIT_EDITMSG (standard git location)
+ * 3. Empty string (no message available)
  */
-export function getCommitMessage(): string {
+export function getCommitMessage(commitMsgFile?: string): string {
+  // If explicit file path provided (from commit-msg hook), use it
+  if (commitMsgFile && existsSync(commitMsgFile)) {
+    return readFileSync(commitMsgFile, 'utf-8').trim();
+  }
+
+  // Fall back to standard COMMIT_EDITMSG location
   const gitDir = findGitDir();
   if (!gitDir) {
     throw new Error('Not in a git repository');
@@ -19,16 +32,8 @@ export function getCommitMessage(): string {
     return readFileSync(commitMsgPath, 'utf-8').trim();
   }
 
-  // Try to get from last commit if no staged commit message
-  try {
-    const lastCommitMsg = execSync('git log -1 --format=%B', {
-      encoding: 'utf-8',
-      stdio: ['pipe', 'pipe', 'pipe']
-    }).trim();
-    return lastCommitMsg;
-  } catch {
-    return '';
-  }
+  // No commit message available - return empty rather than using old commit
+  return '';
 }
 
 /**

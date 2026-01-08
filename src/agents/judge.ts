@@ -14,7 +14,8 @@ function buildJudgePrompt(
   commitMessage: string,
   scoutFindings: ScoutFinding[],
   factoryOutput: FactoryOutput,
-  folderStructure: string
+  folderStructure: string,
+  stagedDocPaths: string[]
 ): string {
   const scoutSection = scoutFindings.length > 0
     ? scoutFindings
@@ -27,6 +28,10 @@ function buildJudgePrompt(
         .map(p => `- ${p.path}: "${p.purpose}"`)
         .join('\n')
     : 'None - no new documentation files proposed.';
+
+  const stagedDocsSection = stagedDocPaths.length > 0
+    ? stagedDocPaths.map(p => `- ${p}`).join('\n')
+    : 'None';
 
   return `You are the FINAL AUTHORITY on documentation completeness. Review suggestions from analysis agents and deliver a binding verdict.
 
@@ -41,6 +46,9 @@ ${scoutSection}
 
 FACTORY PROPOSALS (new files suggested):
 ${factorySection}
+
+STAGED DOCUMENTATION FILES (already being updated in this commit):
+${stagedDocsSection}
 
 YOUR ROLE:
 You have FULL AUTHORITY to accept, reject, or modify any suggestion from Scouts or Factory. You are not bound by their recommendations.
@@ -67,10 +75,19 @@ RULES:
 - Be conservative: prefer PASS when changes are marginal or the commit is minor
 - Reject Scout findings if the doc update would be trivial or redundant
 - Reject Factory proposals if existing docs can be extended instead
+- IMPORTANT: If a staged doc file already covers a topic, do NOT request new files for the same topic
 - New file paths must fit within the existing folder structure shown above
 - Maximum 10 required_actions
 - Empty required_actions array for PASS verdict
 - rationale should explain WHY the action is needed, not just WHAT
+
+CRITICAL PATH REQUIREMENTS:
+- The "path" field MUST be a specific file path, NEVER a directory
+- WRONG: "documentation/how-to-guides/" (directory)
+- CORRECT: "documentation/how-to-guides/setup-guide.md" (specific file)
+- For modify_existing: path must be an existing file from the folder structure
+- For create_new: path must be a complete file path with extension (e.g., .md)
+- If you cannot identify a specific file that needs changes, issue PASS instead
 
 Output JSON only.`;
 }
@@ -83,9 +100,10 @@ export async function runJudge(
   scoutFindings: ScoutFinding[],
   factoryOutput: FactoryOutput,
   folderStructure: string,
+  stagedDocPaths: string[],
   config: Config
 ): Promise<JudgeOutput> {
-  const prompt = buildJudgePrompt(commitMessage, scoutFindings, factoryOutput, folderStructure);
+  const prompt = buildJudgePrompt(commitMessage, scoutFindings, factoryOutput, folderStructure, stagedDocPaths);
 
   try {
     return await generate({ prompt, schema: JudgeOutputSchema, config, role: 'Judge' });

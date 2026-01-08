@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-Documentation repositories can contain dozens or hundreds of files. Analyzing each file sequentially would create unacceptable latency for a pre-commit hook that developers run frequently.
+Documentation repositories can contain dozens or hundreds of files. Analyzing each file sequentially would create unacceptable latency for a commit hook that developers run frequently.
 
 LLM API providers have rate limits that restrict concurrent requests. Exceeding these limits results in errors and degraded performance. Different providers and pricing tiers have different limits.
 

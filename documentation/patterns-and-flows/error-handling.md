@@ -177,12 +177,13 @@ try {
 }
 ```
 
-### Pre-commit Hook Layer (`scripts/run-doc-check.sh`)
+### commit-msg Hook Layer (`scripts/run-doc-check.sh`)
 
-Shell-level error handling:
+Shell-level error handling in the commit-msg hook:
 
 ```bash
-node dist/index.js --debug "$@"
+# $1 is the commit message file path from git
+node dist/index.js --debug --commit-msg-file "$1"
 exit_code=$?
 
 # Exit code 2 = ERROR (allow commit with warning)
@@ -196,6 +197,8 @@ exit $exit_code
 
 System errors (exit code 2) are converted to success (exit 0) to unblock commits.
 
+The `--commit-msg-file "$1"` flag ensures doc-check reads the actual commit message being submitted, as the commit-msg hook receives this path from git.
+
 ## Error Defaults Summary
 
 | Component | Error Default | Rationale |
@@ -203,7 +206,7 @@ System errors (exit code 2) are converted to success (exit 0) to unblock commits
 | Scout | Skip file, continue batch | One file failure shouldn't fail all |
 | Factory | `new_files_required: false` | Conservative: don't suggest new docs |
 | Judge | `verdict: PASS` | Conservative: don't block commit |
-| Pre-commit | Exit 0 | Don't block developer workflow |
+| commit-msg hook | Exit 0 | Don't block developer workflow |
 
 ## Logging and Debugging
 

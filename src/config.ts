@@ -59,6 +59,7 @@ const ConfigSchema = z.object({
   verbose: z.boolean().default(false),
   dryRun: z.boolean().default(false),
   debug: z.boolean().default(false),
+  commitMsgFile: z.string().optional(),  // Path to commit message file (from commit-msg hook $1)
 });
 
 export type Config = z.infer<typeof ConfigSchema> & {
@@ -78,6 +79,7 @@ export interface CLIOptions {
   verbose?: boolean;
   dryRun?: boolean;
   debug?: boolean;
+  commitMsgFile?: string;  // Path to commit message file (from commit-msg hook $1)
 }
 
 /**
@@ -110,6 +112,7 @@ export function loadConfig(cliOptions: CLIOptions = {}): Config {
     verbose: cliOptions.verbose ?? process.env.VERBOSE === 'true',
     dryRun: cliOptions.dryRun ?? false,
     debug: cliOptions.debug ?? process.env.DEBUG === 'true',
+    commitMsgFile: cliOptions.commitMsgFile,
   };
 
   // Validate with zod

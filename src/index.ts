@@ -23,6 +23,7 @@ program
   .option('--dry-run', 'Show what would be analyzed without running LLM')
   .option('--debug', 'Enable debug logging to .origin-doc-check/ folder')
   .option('--list-models', 'List supported models')
+  .option('--commit-msg-file <path>', 'Path to commit message file (from commit-msg hook $1)')
   .action(async (options) => {
     // Handle --list-models
     if (options.listModels) {
@@ -64,6 +65,7 @@ program
         verbose: options.verbose,
         dryRun: options.dryRun,
         debug: options.debug,
+        commitMsgFile: options.commitMsgFile,
       });
 
       // Initialize debug logger if enabled

@@ -54,9 +54,6 @@
     "src/**/*.ts": [
       "npx eslint --max-warnings 0",
       "bash -c 'npm run type-check'"
-    ],
-    "*": [
-      "bash scripts/run-doc-check.sh"
     ]
   },
   "engines": {
