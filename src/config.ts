@@ -154,3 +154,40 @@ function parseIntEnv(name: string, defaultValue: number): number {
 export function getSupportedModels(): string[] {
   return Object.keys(MODEL_PROVIDER_MAP);
 }
+
+/**
+ * Cost configuration for a model (per million tokens)
+ */
+export interface CostConfig {
+  input?: number;
+  output?: number;
+}
+
+/**
+ * Get cost configuration for a model from environment variables.
+ * Looks for COST_INPUT_<model> and COST_OUTPUT_<model> where
+ * dashes in model name are replaced with underscores.
+ */
+export function getCostConfig(model: string): CostConfig {
+  const normalizedModel = model.replaceAll('-', '_');
+  const inputKey = `COST_INPUT_${normalizedModel}`;
+  const outputKey = `COST_OUTPUT_${normalizedModel}`;
+
+  const inputCost = parseFloatEnv(inputKey);
+  const outputCost = parseFloatEnv(outputKey);
+
+  return {
+    input: inputCost,
+    output: outputCost,
+  };
+}
+
+/**
+ * Parse float from environment variable, returns undefined if not set or invalid
+ */
+function parseFloatEnv(name: string): number | undefined {
+  const value = process.env[name];
+  if (!value) return undefined;
+  const parsed = Number.parseFloat(value);
+  return Number.isNaN(parsed) ? undefined : parsed;
+}

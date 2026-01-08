@@ -48,6 +48,15 @@ const rawConfig = {
 - Key variable is determined by model prefix: `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`
 - Missing API key is a fatal error with clear message
 
+**Cost tracking configuration:**
+- `COST_INPUT_<model>` and `COST_OUTPUT_<model>` - Cost per million tokens
+- These follow the same precedence as other env vars: `.env` file < environment variables
+- Model names must have dashes replaced with underscores (e.g., `gpt-5-mini` → `gpt_5_mini`)
+- Both input and output costs must be set for cost calculation to work
+- No CLI flag equivalent - environment-only configuration
+- Optional: If not configured, token counts are still shown but costs are omitted
+- Used at runtime for debug/verbose output, not affecting validation behavior
+
 ## Consequences
 
 ### Positive

@@ -6,6 +6,14 @@ import { z } from 'zod';
 export type LLMProvider = 'google' | 'anthropic' | 'openai';
 
 /**
+ * Token usage from LLM calls
+ */
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/**
  * Scout agent output - per-file change assessment
  */
 export const ScoutOutputSchema = z.object({
@@ -88,6 +96,13 @@ export interface ValidationResult {
     factoryDurationMs: number;
     judgeDurationMs: number;
     totalDurationMs: number;
+    scoutTokens: TokenUsage;
+    factoryTokens: TokenUsage;
+    judgeTokens: TokenUsage;
+    scoutCost?: number;
+    factoryCost?: number;
+    judgeCost?: number;
+    totalCost?: number;
   };
 }
 

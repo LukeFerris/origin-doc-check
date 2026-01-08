@@ -121,6 +121,18 @@ Faster/smaller models are significantly cheaper:
 - Mini/Haiku/Flash models: Best for frequent commit checks
 - Pro/Opus/5.x models: Use for final validation or complex changes
 
+### Cost Tracking
+
+doc-check can display token costs in verbose/debug output. Configure costs per model:
+
+```bash
+# .env - replace dashes with underscores in model names
+COST_INPUT_gpt_5_mini=0.15   # Cost per million input tokens
+COST_OUTPUT_gpt_5_mini=0.60  # Cost per million output tokens
+```
+
+With costs configured, `--verbose` shows per-agent and total costs. Token counts are always shown even without cost configuration.
+
 ## Overriding the Default Model
 
 ### Via CLI flag (highest priority)

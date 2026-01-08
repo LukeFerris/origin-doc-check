@@ -53,3 +53,13 @@ Commit Message
 
 - The architecture mirrors human review processes (individual reviewers → coordinator → final decision)
 - Each role can use different models if cost/performance optimization is needed
+
+## Token and Cost Tracking
+
+Each agent tracks its token usage (input and output tokens) separately. This provides visibility into:
+
+- **Per-agent costs**: Identify which agent consumes the most tokens
+- **Optimization opportunities**: Scout batching, prompt length tuning
+- **Budget monitoring**: Track costs over time
+
+Token counts are always available. Optional cost calculation is enabled via `COST_INPUT_<model>` and `COST_OUTPUT_<model>` environment variables, with costs displayed in debug logs and verbose CLI output.

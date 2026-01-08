@@ -132,6 +132,10 @@ The `.env` file is loaded at startup using standard dotenv conventions. Variable
 | `MAX_BATCH_SIZE` | No | `30` | Parallel processing limit |
 | `OUTPUT_FORMAT` | No | `text` | Output format (text/json) |
 | `TIMEOUT_MS` | No | `120000` | Request timeout |
+| `COST_INPUT_<model>` | No | `0.15` | Cost per million input tokens |
+| `COST_OUTPUT_<model>` | No | `0.60` | Cost per million output tokens |
+
+**Note on cost variables**: Replace dashes with underscores in model names (e.g., `gpt-5-mini` → `COST_INPUT_gpt_5_mini`).
 
 ## Troubleshooting
 

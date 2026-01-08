@@ -52,8 +52,14 @@ OPENAI_API_KEY=
 ANTHROPIC_API_KEY=
 GOOGLE_API_KEY=
 
+# Cost tracking (optional)
+# COST_INPUT_gpt_5_mini=0.15
+# COST_OUTPUT_gpt_5_mini=0.60
+
 # .env (not committed - contains secrets)
 OPENAI_API_KEY=sk-actual-key-here
+COST_INPUT_gpt_5_mini=0.15
+COST_OUTPUT_gpt_5_mini=0.60
 ```
 
 ### Security Properties
@@ -175,6 +181,48 @@ Missing API key: OPENAI_API_KEY environment variable is required for model gpt-4
 2. **Memory only**: Keys are held in memory, not persisted
 3. **No transmission**: Keys only go to the configured provider
 4. **Clear errors**: Tells users which key is missing without exposing values
+
+## Cost Tracking Configuration
+
+doc-check can track and report token usage costs for debugging and optimization purposes.
+
+### Environment Variables
+
+Cost tracking uses two environment variables per model:
+- `COST_INPUT_<model>` - Cost per million input tokens
+- `COST_OUTPUT_<model>` - Cost per million output tokens
+
+**Important**: Replace dashes with underscores in model names:
+- `gpt-5-mini` → `COST_INPUT_gpt_5_mini`
+- `claude-haiku-4-5` → `COST_INPUT_claude_haiku_4_5`
+
+### Example Configuration
+
+```bash
+# .env
+COST_INPUT_gpt_5_mini=0.15
+COST_OUTPUT_gpt_5_mini=0.60
+```
+
+### Output Behavior
+
+When cost configuration is present:
+- Debug logs show per-agent costs (scout, factory, judge) and total
+- Verbose CLI output (`--verbose`) displays cost breakdown
+
+When not configured:
+- Token counts are still displayed (always available from API)
+- Costs are omitted with a hint on how to configure them
+
+```
+# Verbose output when configured:
+Tokens: 12500 in / 450 out
+Cost: scout=$0.0012, factory=$0.0008, judge=$0.0004, total=$0.0024
+
+# When not configured:
+Tokens: 12500 in / 450 out
+Cost: not configured (add COST_INPUT_gpt_5_mini and COST_OUTPUT_gpt_5_mini to .env)
+```
 
 ## Related Documentation
 

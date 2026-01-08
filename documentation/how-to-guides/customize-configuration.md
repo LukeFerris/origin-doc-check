@@ -262,3 +262,48 @@ Creates detailed log file in `.origin-doc-check/`.
 | `OPENAI_API_KEY` | OpenAI API key | - |
 | `ANTHROPIC_API_KEY` | Anthropic API key | - |
 | `GOOGLE_API_KEY` | Google API key | - |
+| `COST_INPUT_<model>` | Cost per million input tokens | - |
+| `COST_OUTPUT_<model>` | Cost per million output tokens | - |
+
+## Cost Tracking Configuration
+
+doc-check tracks token usage per agent (scout, factory, judge) and can calculate costs when configured.
+
+### Setting Up Cost Tracking
+
+Add cost configuration in your `.env` file or environment. Replace dashes with underscores in model names:
+
+```bash
+# .env - OpenAI
+COST_INPUT_gpt_5_mini=0.15   # Cost per million input tokens (dollars)
+COST_OUTPUT_gpt_5_mini=0.60  # Cost per million output tokens (dollars)
+
+# Anthropic
+COST_INPUT_claude_haiku_4_5=0.25
+COST_OUTPUT_claude_haiku_4_5=1.25
+
+# Google
+COST_INPUT_gemini_3_flash=0.075
+COST_OUTPUT_gemini_3_flash=0.30
+```
+
+### Viewing Cost Information
+
+With `--verbose`, you'll see per-agent costs:
+```
+Tokens: 12500 in / 450 out
+Cost: scout=$0.0012, factory=$0.0008, judge=$0.0004, total=$0.0024
+```
+
+Debug logs (`--debug`) show detailed breakdowns:
+```
+Costs:
+  Scout:   $0.001200
+  Factory: $0.000800
+  Judge:   $0.000400
+  Total:   $0.002400
+```
+
+### Disabling Cost Display
+
+To show only token counts without costs, simply don't set the `COST_INPUT_<model>` and `COST_OUTPUT_<model>` variables. Token counts are always displayed.

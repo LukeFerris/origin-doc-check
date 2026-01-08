@@ -173,3 +173,35 @@ if (config.dryRun) {
 ```
 
 This is useful for testing the git integration without consuming API tokens.
+
+## Token Usage and Cost Tracking
+
+doc-check tracks token usage for each agent (scout, factory, judge) and can calculate costs when configured.
+
+### Token Tracking
+
+Each LLM call returns token counts:
+- **Input tokens**: Prompt tokens sent to the model
+- **Output tokens**: Completion tokens received
+
+These are aggregated per agent:
+```typescript
+stats: {
+  scoutTokens: { inputTokens: 8500, outputTokens: 320 },
+  factoryTokens: { inputTokens: 2100, outputTokens: 85 },
+  judgeTokens: { inputTokens: 1900, outputTokens: 45 },
+}
+```
+
+### Cost Calculation
+
+When `COST_INPUT_<model>` and `COST_OUTPUT_<model>` environment variables are configured:
+```
+Cost = (inputTokens × inputCost + outputTokens × outputCost) / 1,000,000
+```
+
+Costs are displayed in:
+- **Debug logs** (with `--debug`): Detailed per-agent breakdown
+- **Verbose output** (with `--verbose`): Summary line with totals
+
+If cost configuration is missing, token counts are still shown but costs are omitted with a configuration hint.

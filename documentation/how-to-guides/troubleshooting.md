@@ -191,6 +191,51 @@ This shows:
 - Configuration details
 - Progress through Scout/Factory/Judge phases
 - Timing information
+- Token usage (input/output tokens per agent)
+- Cost breakdown (if configured)
+
+### Understanding Token and Cost Output
+
+Verbose mode displays token usage and costs:
+
+```
+Timing: scout=1250ms, factory=890ms, judge=720ms, total=2860ms
+Tokens: 12500 in / 450 out
+Cost: scout=$0.0012, factory=$0.0008, judge=$0.0004, total=$0.0024
+```
+
+If costs are not configured, you'll see:
+```
+Cost: not configured (add COST_INPUT_gpt_5_mini and COST_OUTPUT_gpt_5_mini to .env)
+```
+
+To enable cost tracking, add to your `.env` file:
+```bash
+COST_INPUT_gpt_5_mini=0.15    # Cost per million input tokens
+COST_OUTPUT_gpt_5_mini=0.60   # Cost per million output tokens
+```
+
+Note: Replace dashes with underscores in model names (e.g., `gpt-5-mini` → `gpt_5_mini`).
+
+### Cost Not Showing in Output
+
+**Symptom**: Token counts appear but costs don't, with a hint message like:
+```
+Cost: not configured (add COST_INPUT_gpt_5_mini and COST_OUTPUT_gpt_5_mini to .env)
+```
+
+**Cause**: Cost configuration is missing for your model.
+
+**Solution**:
+1. Identify your model (shown in `--verbose` output as "Model: xxx")
+2. Add both cost variables to `.env` (replace dashes with underscores in model name):
+   ```bash
+   COST_INPUT_gpt_5_mini=0.15
+   COST_OUTPUT_gpt_5_mini=0.60
+   ```
+3. Both variables must be set - if only one is present, costs won't be calculated
+
+**Verification**: Run `doc-check --verbose` and check for a "Cost:" line showing dollar amounts (e.g., `Cost: scout=$0.0012, ...`).
 
 ## Getting Help
 

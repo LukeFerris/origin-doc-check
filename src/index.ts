@@ -95,7 +95,7 @@ program
 
       // Log summary if debug enabled
       if (config.debug) {
-        debugLogger.summary(result.verdict, result.stats);
+        debugLogger.summary(result.verdict, result.stats, config.model);
         console.error(`Debug log written to: ${debugLogger.getLogFilePath()}`);
       }
 

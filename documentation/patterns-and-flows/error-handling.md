@@ -221,8 +221,37 @@ Debug logs include:
 - Component/role that failed
 - Full error message and stack trace
 - Context (prompt, config) for reproduction
+- Per-agent token usage (input/output counts)
+- Per-agent costs (when `COST_INPUT_<model>` and `COST_OUTPUT_<model>` are configured)
 
 Enable with `--debug` flag to write logs to timestamped files.
+
+### Token and Cost Information
+
+Debug logs and verbose output (`--verbose`) display:
+- **Token usage**: Input and output tokens per agent (always shown)
+- **Costs**: Per-agent and total costs in dollars (shown when configured)
+
+Example debug summary:
+```
+Token Usage:
+  Scout:   8500 in / 320 out
+  Factory: 2100 in / 85 out
+  Judge:   1900 in / 45 out
+  Total:   12500 in / 450 out
+
+Costs:
+  Scout:   $0.001425
+  Factory: $0.000366
+  Judge:   $0.000312
+  Total:   $0.002103
+```
+
+If costs are not configured, debug logs show:
+```
+Cost tracking not configured.
+To enable, add to .env: COST_INPUT_gpt_5_mini=<cost> COST_OUTPUT_gpt_5_mini=<cost>
+```
 
 ## Recovery Strategies
 

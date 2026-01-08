@@ -1,7 +1,15 @@
 import { generate } from '../llm/provider.js';
-import { FactoryOutputSchema, type FactoryOutput, type DocFile } from '../types.js';
+import { FactoryOutputSchema, type FactoryOutput, type DocFile, type TokenUsage } from '../types.js';
 import { getDocsSummary } from '../core/scanner.js';
 import type { Config } from '../config.js';
+
+/**
+ * Result from Factory analysis including usage stats
+ */
+export interface FactoryResult {
+  output: FactoryOutput;
+  usage: TokenUsage;
+}
 
 /**
  * Build the Factory prompt for speculating on new documentation needs
@@ -44,19 +52,23 @@ export async function runFactory(
   docs: DocFile[],
   folderStructure: string,
   config: Config
-): Promise<FactoryOutput> {
+): Promise<FactoryResult> {
   const prompt = buildFactoryPrompt(commitMessage, docs, folderStructure);
 
   try {
-    return await generate({ prompt, schema: FactoryOutputSchema, config, role: 'Factory' });
+    const { object, usage } = await generate({ prompt, schema: FactoryOutputSchema, config, role: 'Factory' });
+    return { output: object, usage };
   } catch (error) {
     if (config.verbose) {
       console.error(`Factory error: ${(error as Error).message}`);
     }
     // Return conservative default on error
     return {
-      new_files_required: false,
-      proposed_files: [],
+      output: {
+        new_files_required: false,
+        proposed_files: [],
+      },
+      usage: { inputTokens: 0, outputTokens: 0 },
     };
   }
 }

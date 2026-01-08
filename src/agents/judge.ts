@@ -3,9 +3,18 @@ import {
   JudgeOutputSchema,
   type JudgeOutput,
   type ScoutFinding,
-  type FactoryOutput
+  type FactoryOutput,
+  type TokenUsage
 } from '../types.js';
 import type { Config } from '../config.js';
+
+/**
+ * Result from Judge synthesis including usage stats
+ */
+export interface JudgeResult {
+  output: JudgeOutput;
+  usage: TokenUsage;
+}
 
 /**
  * Build the Judge prompt for final synthesis and verdict
@@ -102,11 +111,12 @@ export async function runJudge(
   folderStructure: string,
   stagedDocPaths: string[],
   config: Config
-): Promise<JudgeOutput> {
+): Promise<JudgeResult> {
   const prompt = buildJudgePrompt(commitMessage, scoutFindings, factoryOutput, folderStructure, stagedDocPaths);
 
   try {
-    return await generate({ prompt, schema: JudgeOutputSchema, config, role: 'Judge' });
+    const { object, usage } = await generate({ prompt, schema: JudgeOutputSchema, config, role: 'Judge' });
+    return { output: object, usage };
   } catch (error) {
     if (config.verbose) {
       console.error(`Judge error: ${(error as Error).message}`);
@@ -114,8 +124,11 @@ export async function runJudge(
     // On error, default to PASS to avoid blocking CI
     // This is conservative but prevents false failures
     return {
-      verdict: 'PASS',
-      required_actions: [],
+      output: {
+        verdict: 'PASS',
+        required_actions: [],
+      },
+      usage: { inputTokens: 0, outputTokens: 0 },
     };
   }
 }

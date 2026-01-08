@@ -108,7 +108,13 @@ Or use a `.env` file in your project root:
 
 ```bash
 OPENAI_API_KEY=your-key-here
+
+# Optional: Cost tracking (replace dashes with underscores in model names)
+# COST_INPUT_gpt_5_mini=0.15
+# COST_OUTPUT_gpt_5_mini=0.60
 ```
+
+With cost configuration, verbose/debug output shows token costs per agent.
 
 ## Verifying the Setup
 

@@ -81,6 +81,57 @@ GOOGLE_API_KEY=
 | `TIMEOUT_MS` | No | Request timeout (ms) | `120000` |
 | `VERBOSE` | No | Enable verbose output | `false` |
 | `DEBUG` | No | Enable debug logging | `false` |
+| `COST_INPUT_<model>` | No | Cost per million input tokens | - |
+| `COST_OUTPUT_<model>` | No | Cost per million output tokens | - |
+
+## Cost Tracking Configuration
+
+doc-check can track and display token costs for debugging and optimization.
+
+### Setting Up Cost Tracking
+
+Add cost configuration for your model. The variable pattern is:
+- `COST_INPUT_<model>` - Cost per million **input** tokens (in dollars)
+- `COST_OUTPUT_<model>` - Cost per million **output** tokens (in dollars)
+
+**Important**: Replace dashes with underscores in model names.
+
+```bash
+# OpenAI examples
+COST_INPUT_gpt_5_mini=0.15
+COST_OUTPUT_gpt_5_mini=0.60
+COST_INPUT_gpt_4_1_mini=0.15
+COST_OUTPUT_gpt_4_1_mini=0.60
+
+# Anthropic examples
+COST_INPUT_claude_haiku_4_5=0.25
+COST_OUTPUT_claude_haiku_4_5=1.25
+
+# Google examples
+COST_INPUT_gemini_3_flash=0.075
+COST_OUTPUT_gemini_3_flash=0.30
+```
+
+Both `COST_INPUT_<model>` and `COST_OUTPUT_<model>` must be set for cost calculation to work.
+
+### Viewing Cost Information
+
+With cost tracking configured, verbose output shows:
+
+```
+Timing: scout=1250ms, factory=890ms, judge=720ms, total=2860ms
+Tokens: 12500 in / 450 out
+Cost: scout=$0.0012, factory=$0.0008, judge=$0.0004, total=$0.0024
+```
+
+Debug logs (`.origin-doc-check/debug-*.log`) include detailed per-agent breakdowns.
+
+### Without Cost Configuration
+
+Token counts are always shown. If costs aren't configured, you'll see a hint:
+```
+Cost: not configured (add COST_INPUT_gpt_5_mini and COST_OUTPUT_gpt_5_mini to .env)
+```
 
 ## Auto-Detection
 

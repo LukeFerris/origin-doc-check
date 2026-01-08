@@ -1,6 +1,14 @@
 import { generate, generateBatch } from '../llm/provider.js';
-import { ScoutOutputSchema, type ScoutOutput, type ScoutFinding, type DocFile } from '../types.js';
+import { ScoutOutputSchema, type ScoutOutput, type ScoutFinding, type DocFile, type TokenUsage } from '../types.js';
 import type { Config } from '../config.js';
+
+/**
+ * Result from Scout analysis including usage stats
+ */
+export interface ScoutResult {
+  findings: ScoutFinding[];
+  usage: TokenUsage;
+}
 
 /**
  * Build the Scout prompt for analyzing a single documentation file
@@ -36,9 +44,10 @@ export async function runScout(
   commitMessage: string,
   doc: DocFile,
   config: Config
-): Promise<ScoutOutput> {
+): Promise<{ output: ScoutOutput; usage: TokenUsage }> {
   const prompt = buildScoutPrompt(commitMessage, doc);
-  return generate({ prompt, schema: ScoutOutputSchema, config, role: 'Scout' });
+  const { object, usage } = await generate({ prompt, schema: ScoutOutputSchema, config, role: 'Scout' });
+  return { output: object, usage };
 }
 
 /**
@@ -48,13 +57,13 @@ export async function runScouts(
   commitMessage: string,
   docs: DocFile[],
   config: Config
-): Promise<ScoutFinding[]> {
+): Promise<ScoutResult> {
   if (docs.length === 0) {
-    return [];
+    return { findings: [], usage: { inputTokens: 0, outputTokens: 0 } };
   }
 
   const prompts = docs.map(doc => buildScoutPrompt(commitMessage, doc));
-  const results = await generateBatch(prompts, ScoutOutputSchema, config, 'Scout');
+  const { results, totalUsage } = await generateBatch(prompts, ScoutOutputSchema, config, 'Scout');
 
   // Collect positive findings (where needs_change is true)
   const findings: ScoutFinding[] = [];
@@ -75,5 +84,5 @@ export async function runScouts(
     }
   }
 
-  return findings;
+  return { findings, usage: totalUsage };
 }

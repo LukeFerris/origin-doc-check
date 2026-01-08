@@ -109,10 +109,24 @@ function formatText(result: ValidationResult, config: Config): string {
   lines.push('');
   lines.push('═══════════════════════════════════════════════════════════════');
 
-  // Timing
+  // Verbose output: timing, tokens, and costs
   if (config.verbose) {
     lines.push('');
     lines.push(`Timing: scout=${result.stats.scoutDurationMs}ms, factory=${result.stats.factoryDurationMs}ms, judge=${result.stats.judgeDurationMs}ms, total=${result.stats.totalDurationMs}ms`);
+
+    // Token usage
+    const { scoutTokens, factoryTokens, judgeTokens } = result.stats;
+    const totalIn = scoutTokens.inputTokens + factoryTokens.inputTokens + judgeTokens.inputTokens;
+    const totalOut = scoutTokens.outputTokens + factoryTokens.outputTokens + judgeTokens.outputTokens;
+    lines.push(`Tokens: ${totalIn} in / ${totalOut} out`);
+
+    // Costs
+    if (result.stats.totalCost !== undefined) {
+      lines.push(`Cost: scout=$${result.stats.scoutCost!.toFixed(4)}, factory=$${result.stats.factoryCost!.toFixed(4)}, judge=$${result.stats.judgeCost!.toFixed(4)}, total=$${result.stats.totalCost.toFixed(4)}`);
+    } else {
+      const normalizedModel = config.model.replaceAll('-', '_');
+      lines.push(`Cost: not configured (add COST_INPUT_${normalizedModel} and COST_OUTPUT_${normalizedModel} to .env)`);
+    }
   }
 
   lines.push('');

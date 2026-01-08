@@ -4,8 +4,19 @@ import { runScouts } from '../agents/scout.js';
 import { runFactory } from '../agents/factory.js';
 import { runJudge } from '../agents/judge.js';
 import { debugLogger } from '../debug/logger.js';
-import type { Config } from '../config.js';
-import type { ValidationResult } from '../types.js';
+import type { Config, CostConfig } from '../config.js';
+import { getCostConfig } from '../config.js';
+import type { ValidationResult, TokenUsage } from '../types.js';
+
+/**
+ * Calculate cost from token usage and cost config
+ */
+function calculateCost(usage: TokenUsage, costConfig: CostConfig): number | undefined {
+  if (costConfig.input === undefined || costConfig.output === undefined) {
+    return undefined;
+  }
+  return (usage.inputTokens * costConfig.input + usage.outputTokens * costConfig.output) / 1_000_000;
+}
 
 /**
  * Run the full documentation validation flow
@@ -33,6 +44,9 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
         factoryDurationMs: 0,
         judgeDurationMs: 0,
         totalDurationMs: Date.now() - startTime,
+        scoutTokens: { inputTokens: 0, outputTokens: 0 },
+        factoryTokens: { inputTokens: 0, outputTokens: 0 },
+        judgeTokens: { inputTokens: 0, outputTokens: 0 },
       },
     };
   }
@@ -86,6 +100,9 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
         factoryDurationMs: 0,
         judgeDurationMs: 0,
         totalDurationMs: Date.now() - startTime,
+        scoutTokens: { inputTokens: 0, outputTokens: 0 },
+        factoryTokens: { inputTokens: 0, outputTokens: 0 },
+        judgeTokens: { inputTokens: 0, outputTokens: 0 },
       },
     };
   }
@@ -100,10 +117,15 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
 
   debugLogger.event('Folder structure generated', { structure: folderStructure });
 
-  const [scoutFindings, factoryOutput] = await Promise.all([
+  const [scoutResult, factoryResult] = await Promise.all([
     runScouts(commitMessage, docsToAnalyze, config),
     runFactory(commitMessage, allDocs, folderStructure, config),
   ]);
+
+  const scoutFindings = scoutResult.findings;
+  const scoutTokens = scoutResult.usage;
+  const factoryOutput = factoryResult.output;
+  const factoryTokens = factoryResult.usage;
 
   const scoutDuration = Date.now() - scoutStart;
   const factoryDuration = Date.now() - factoryStart;
@@ -123,7 +145,9 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   // Step 5: Judge synthesizes final verdict
   debugLogger.event('Starting Judge synthesis');
   const judgeStart = Date.now();
-  const judgeOutput = await runJudge(commitMessage, scoutFindings, factoryOutput, folderStructure, stagedDocPaths, config);
+  const judgeResult = await runJudge(commitMessage, scoutFindings, factoryOutput, folderStructure, stagedDocPaths, config);
+  const judgeOutput = judgeResult.output;
+  const judgeTokens = judgeResult.usage;
   const judgeDuration = Date.now() - judgeStart;
 
   debugLogger.event('Judge completed', {
@@ -135,6 +159,15 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   if (config.verbose) {
     console.log(`Judge verdict: ${judgeOutput.verdict}`);
   }
+
+  // Calculate costs if configured
+  const costConfig = getCostConfig(config.model);
+  const scoutCost = calculateCost(scoutTokens, costConfig);
+  const factoryCost = calculateCost(factoryTokens, costConfig);
+  const judgeCost = calculateCost(judgeTokens, costConfig);
+  const totalCost = (scoutCost !== undefined && factoryCost !== undefined && judgeCost !== undefined)
+    ? scoutCost + factoryCost + judgeCost
+    : undefined;
 
   return {
     verdict: judgeOutput.verdict,
@@ -149,6 +182,13 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
       factoryDurationMs: factoryDuration,
       judgeDurationMs: judgeDuration,
       totalDurationMs: Date.now() - startTime,
+      scoutTokens,
+      factoryTokens,
+      judgeTokens,
+      scoutCost,
+      factoryCost,
+      judgeCost,
+      totalCost,
     },
   };
 }

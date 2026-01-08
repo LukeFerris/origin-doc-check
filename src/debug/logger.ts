@@ -1,5 +1,6 @@
 import { mkdirSync, appendFileSync, existsSync } from 'fs';
 import { join } from 'path';
+import type { TokenUsage } from '../types.js';
 
 /**
  * Debug logger that writes timestamped entries to a file
@@ -72,13 +73,15 @@ class DebugLogger {
     role: string,
     prompt: string,
     response: unknown,
-    durationMs: number
+    durationMs: number,
+    usage?: TokenUsage
   ): void {
     if (!this.enabled) return;
 
     const elapsed = Date.now() - this.startTime;
     this.write('-'.repeat(80));
-    this.write(`[${this.formatElapsed(elapsed)}] LLM CALL: ${role} (${durationMs}ms)`);
+    const tokenInfo = usage ? ` | ${usage.inputTokens} in / ${usage.outputTokens} out tokens` : '';
+    this.write(`[${this.formatElapsed(elapsed)}] LLM CALL: ${role} (${durationMs}ms${tokenInfo})`);
     this.write('-'.repeat(80));
     this.write('');
     this.write('PROMPT:');
@@ -106,16 +109,50 @@ class DebugLogger {
   /**
    * Log the final summary
    */
-  summary(verdict: string, stats: Record<string, unknown>): void {
+  summary(verdict: string, stats: Record<string, unknown>, model?: string): void {
     if (!this.enabled) return;
 
     this.write('='.repeat(80));
     this.write('FINAL SUMMARY');
     this.write('='.repeat(80));
     this.write(`Verdict: ${verdict}`);
-    this.write('Stats:');
-    for (const [key, value] of Object.entries(stats)) {
-      this.write(`  ${key}: ${value}`);
+    this.write('');
+
+    // Timing
+    this.write('Timing:');
+    this.write(`  Scout:   ${stats.scoutDurationMs}ms`);
+    this.write(`  Factory: ${stats.factoryDurationMs}ms`);
+    this.write(`  Judge:   ${stats.judgeDurationMs}ms`);
+    this.write(`  Total:   ${stats.totalDurationMs}ms`);
+    this.write('');
+
+    // Token usage
+    const scoutTokens = stats.scoutTokens as TokenUsage | undefined;
+    const factoryTokens = stats.factoryTokens as TokenUsage | undefined;
+    const judgeTokens = stats.judgeTokens as TokenUsage | undefined;
+    if (scoutTokens && factoryTokens && judgeTokens) {
+      this.write('Token Usage:');
+      this.write(`  Scout:   ${scoutTokens.inputTokens} in / ${scoutTokens.outputTokens} out`);
+      this.write(`  Factory: ${factoryTokens.inputTokens} in / ${factoryTokens.outputTokens} out`);
+      this.write(`  Judge:   ${judgeTokens.inputTokens} in / ${judgeTokens.outputTokens} out`);
+      const totalIn = scoutTokens.inputTokens + factoryTokens.inputTokens + judgeTokens.inputTokens;
+      const totalOut = scoutTokens.outputTokens + factoryTokens.outputTokens + judgeTokens.outputTokens;
+      this.write(`  Total:   ${totalIn} in / ${totalOut} out`);
+      this.write('');
+    }
+
+    // Costs
+    const hasCosts = stats.totalCost !== undefined;
+    if (hasCosts) {
+      this.write('Costs:');
+      this.write(`  Scout:   $${(stats.scoutCost as number).toFixed(6)}`);
+      this.write(`  Factory: $${(stats.factoryCost as number).toFixed(6)}`);
+      this.write(`  Judge:   $${(stats.judgeCost as number).toFixed(6)}`);
+      this.write(`  Total:   $${(stats.totalCost as number).toFixed(6)}`);
+    } else if (model) {
+      const normalizedModel = model.replaceAll('-', '_');
+      this.write('Cost tracking not configured.');
+      this.write(`To enable, add to .env: COST_INPUT_${normalizedModel}=<cost> COST_OUTPUT_${normalizedModel}=<cost>`);
     }
     this.write('');
     this.write(`Finished: ${new Date().toISOString()}`);

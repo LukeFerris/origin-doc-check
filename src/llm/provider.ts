@@ -4,8 +4,16 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAI } from '@ai-sdk/openai';
 import type { z } from 'zod';
 import type { Config } from '../config.js';
-import type { LLMProvider } from '../types.js';
+import type { LLMProvider, TokenUsage } from '../types.js';
 import { debugLogger } from '../debug/logger.js';
+
+/**
+ * Result from LLM generation including usage stats
+ */
+export interface GenerateResult<T> {
+  object: T;
+  usage: TokenUsage;
+}
 
 /**
  * LLM generation options
@@ -46,7 +54,7 @@ function createModel(config: Config) {
  */
 export async function generate<T extends z.ZodType>(
   options: GenerateOptions<T>
-): Promise<z.infer<T>> {
+): Promise<GenerateResult<z.infer<T>>> {
   const { prompt, schema, config, role = 'Unknown' } = options;
 
   const model = createModel(config);
@@ -61,9 +69,21 @@ export async function generate<T extends z.ZodType>(
   });
 
   const durationMs = Date.now() - startTime;
-  debugLogger.llmCall(role, prompt, result.object, durationMs);
+  const usage: TokenUsage = {
+    inputTokens: result.usage?.promptTokens ?? 0,
+    outputTokens: result.usage?.completionTokens ?? 0,
+  };
+  debugLogger.llmCall(role, prompt, result.object, durationMs, usage);
 
-  return result.object;
+  return { object: result.object, usage };
+}
+
+/**
+ * Result from batch generation including total usage
+ */
+export interface BatchResult<T> {
+  results: Array<{ result: T | null; error: Error | null; index: number }>;
+  totalUsage: TokenUsage;
 }
 
 /**
@@ -74,9 +94,10 @@ export async function generateBatch<T extends z.ZodType>(
   schema: T,
   config: Config,
   role?: string
-): Promise<Array<{ result: z.infer<T> | null; error: Error | null; index: number }>> {
+): Promise<BatchResult<z.infer<T>>> {
   const { maxBatchSize } = config;
   const results: Array<{ result: z.infer<T> | null; error: Error | null; index: number }> = [];
+  const totalUsage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
 
   // Process in batches
   for (let i = 0; i < prompts.length; i += maxBatchSize) {
@@ -84,19 +105,25 @@ export async function generateBatch<T extends z.ZodType>(
     const batchPromises = batch.map(async (prompt, batchIndex) => {
       const index = i + batchIndex;
       try {
-        const result = await generate({ prompt, schema, config, role: role ? `${role}[${index}]` : undefined });
-        return { result, error: null, index };
+        const { object, usage } = await generate({ prompt, schema, config, role: role ? `${role}[${index}]` : undefined });
+        return { result: object, error: null, index, usage };
       } catch (error) {
         debugLogger.error(role ? `${role}[${index}]` : `Batch[${index}]`, error as Error);
-        return { result: null, error: error as Error, index };
+        return { result: null, error: error as Error, index, usage: null };
       }
     });
 
     const batchResults = await Promise.all(batchPromises);
-    results.push(...batchResults);
+    for (const br of batchResults) {
+      results.push({ result: br.result, error: br.error, index: br.index });
+      if (br.usage) {
+        totalUsage.inputTokens += br.usage.inputTokens;
+        totalUsage.outputTokens += br.usage.outputTokens;
+      }
+    }
   }
 
-  return results;
+  return { results, totalUsage };
 }
 
 /**
