@@ -141,6 +141,72 @@ This ensures:
 - pre-commit: Runs linters and formatters via lint-staged
 - commit-msg: Runs doc-check with the correct commit message
 
+## Unit Tests and Coverage in lint-staged
+
+doc-check includes unit tests and coverage enforcement as part of lint-staged. When you commit TypeScript files, lint-staged runs:
+
+1. **ESLint** - Linting with zero warnings tolerance
+2. **TypeScript type-check** - Ensures type safety
+3. **Vitest with coverage** - Runs all unit tests and generates coverage
+4. **Coverage threshold check** - Validates coverage meets minimum thresholds
+
+### Dependencies
+
+The following devDependencies support testing:
+
+```json
+{
+  "devDependencies": {
+    "vitest": "*",
+    "@vitest/coverage-v8": "*"
+  }
+}
+```
+
+### lint-staged Configuration
+
+```json
+{
+  "lint-staged": {
+    "src/**/*.ts": [
+      "npx eslint --max-warnings 0",
+      "bash -c 'npm run type-check'",
+      "bash -c 'npm run test:coverage'",
+      "bash -c 'npm run check-staged-coverage'"
+    ]
+  }
+}
+```
+
+### Coverage Thresholds
+
+Coverage thresholds are defined in `vitest.config.ts` and `scripts/check-staged-coverage.mjs`:
+
+| Metric | Initial Threshold | Target |
+|--------|------------------|--------|
+| Statements | 10% | 75% |
+| Branches | 5% | 60% |
+| Functions | 20% | 75% |
+| Lines | 10% | 75% |
+
+Increase thresholds as more tests are added to the codebase.
+
+### Running Tests Locally
+
+```bash
+# Run tests in watch mode
+npm test
+
+# Run tests once
+npm run test:run
+
+# Run tests with coverage
+npm run test:coverage
+
+# Check coverage thresholds
+npm run check-staged-coverage
+```
+
 ## Troubleshooting
 
 ### Hook not running

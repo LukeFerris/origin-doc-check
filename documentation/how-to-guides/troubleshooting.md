@@ -237,6 +237,61 @@ Cost: not configured (add COST_INPUT_gpt_5_mini and COST_OUTPUT_gpt_5_mini to .e
 
 **Verification**: Run `doc-check --verbose` and check for a "Cost:" line showing dollar amounts (e.g., `Cost: scout=$0.0012, ...`).
 
+## Pre-Commit Test Failures (lint-staged)
+
+lint-staged runs unit tests with coverage on staged TypeScript files before doc-check runs. If tests or coverage thresholds fail, the commit is blocked.
+
+### Tests Failing in Pre-Commit
+
+**Symptom**: Commit blocked with test failures in lint-staged output.
+
+**Diagnosis**:
+```bash
+# Run tests locally to see full output
+npm run test:run
+
+# Run with coverage to see coverage report
+npm run test:coverage
+```
+
+**Solutions**:
+1. Fix the failing tests
+2. If a test is flaky, run it multiple times to identify the issue
+3. Check if the test depends on external resources (network, files)
+
+### Coverage Thresholds Not Met
+
+**Symptom**: Commit blocked with message about coverage not meeting thresholds.
+
+**Diagnosis**:
+```bash
+npm run test:coverage
+# Check the coverage summary at the end
+```
+
+**Solutions**:
+1. Add more tests to increase coverage
+2. Temporarily lower thresholds in `vitest.config.ts` and `scripts/check-staged-coverage.mjs`
+3. Current thresholds (initial): statements 10%, branches 5%, functions 20%, lines 10%
+
+### Bypassing Pre-Commit Tests (Emergency)
+
+If you need to bypass tests temporarily:
+
+```bash
+# Skip all hooks (NOT recommended for regular use)
+git commit --no-verify -m "message"
+```
+
+**Warning**: This also skips doc-check. Only use for emergencies.
+
+### Check Coverage Manually
+
+```bash
+# Run the coverage check script directly
+npm run check-staged-coverage
+```
+
 ## Semantic Pre-Filtering Issues
 
 ### Documents Being Excluded Unexpectedly

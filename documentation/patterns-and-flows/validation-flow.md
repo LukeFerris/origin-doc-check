@@ -2,6 +2,32 @@
 
 This document describes the main orchestration flow that doc-check executes during a commit.
 
+## Pre-Commit Validation (lint-staged)
+
+Before doc-check runs, lint-staged performs pre-commit validation on staged TypeScript files:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        pre-commit Hook                          │
+│                     (runs npx lint-staged)                      │
+└─────────────────────────────────────────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  lint-staged Pipeline (for src/**/*.ts)                         │
+│     1. ESLint with --max-warnings 0                             │
+│     2. TypeScript type-check (tsc --noEmit)                     │
+│     3. Vitest with coverage (npm run test:coverage)             │
+│     4. Coverage threshold check (check-staged-coverage.mjs)     │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+Coverage thresholds are defined in `vitest.config.ts`:
+- **Initial thresholds**: statements 10%, branches 5%, functions 20%, lines 10%
+- **Target thresholds**: statements 75%, branches 60%, functions 75%, lines 75%
+
+If any step fails, the commit is blocked before doc-check runs.
+
 ## Overview
 
 The validation flow is a pipeline that processes a git commit and produces a PASS/FAIL verdict on documentation completeness.
