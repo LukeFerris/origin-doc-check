@@ -22,6 +22,10 @@ Practical, step-by-step guides for common doc-check tasks.
 
 - [Testing and Coverage](testing-and-coverage.md) - Run unit tests and understand coverage reports
 
+### Distribution
+
+- [Homebrew Packaging](homebrew-packaging.md) - Build binaries and distribute via Homebrew
+
 ### Troubleshooting
 
 - [Troubleshooting Guide](troubleshooting.md) - Diagnose and resolve common issues
