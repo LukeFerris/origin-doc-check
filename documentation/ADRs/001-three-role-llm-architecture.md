@@ -28,10 +28,30 @@ The flow is:
 ```
 Commit Message
       │
+      ▼
+Semantic Pre-Filter (optional)
+      │
       ├──► Scouts (parallel) ──┐
       │                        │
       └──► Factory ───────────►├──► Judge ──► Verdict
 ```
+
+## Semantic Pre-Filtering
+
+An optional semantic vector search step can pre-filter documentation files before passing them to Scouts. This reduces LLM costs as the documentation base grows by only analyzing docs that are semantically relevant to the commit message.
+
+When enabled (requires `doc-check index` to build the vector database):
+- The commit message is embedded using OpenAI's `text-embedding-3-small` model
+- KNN search finds document chunks with high cosine similarity
+- Only docs passing the similarity threshold (default 0.3) and top-K cutoff (default 20) are sent to Scouts
+- Factory still receives all docs for complete context on where new docs might fit
+
+Configuration options:
+- `--similarity-threshold <n>` - Adjust minimum similarity (0-1)
+- `--top-k <n>` - Maximum docs to analyze
+- `--skip-semantic` - Bypass pre-filtering entirely
+
+See [Semantic Vector Pre-Filtering](../how-to-guides/semantic-vector-pre-filtering.md) for setup details.
 
 ## Consequences
 

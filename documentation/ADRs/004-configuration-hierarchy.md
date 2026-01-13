@@ -42,6 +42,9 @@ const rawConfig = {
 | Timeout | `--timeout` | `TIMEOUT_MS` | `120000` |
 | Verbose | `--verbose` | `VERBOSE` | `false` |
 | Debug | `--debug` | `DEBUG` | `false` |
+| Similarity threshold | `--similarity-threshold` | `SEMANTIC_THRESHOLD` | `0.3` |
+| Top-K docs | `--top-k` | `SEMANTIC_TOP_K` | `20` |
+| Skip semantic | `--skip-semantic` | - | `false` |
 
 **API key handling:**
 - API keys are environment-variable only (not CLI) for security

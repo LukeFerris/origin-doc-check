@@ -14,6 +14,10 @@ Practical, step-by-step guides for common doc-check tasks.
 - [Customize Configuration](customize-configuration.md) - Tailor doc-check settings to your project's needs
 - [Environment Configuration](environment-configuration.md) - Configure doc-check using environment variables and .env files
 
+### Performance & Optimization
+
+- [Semantic Vector Pre-Filtering](semantic-vector-pre-filtering.md) - Use vector search to pre-filter docs and reduce LLM costs
+
 ### Troubleshooting
 
 - [Troubleshooting Guide](troubleshooting.md) - Diagnose and resolve common issues

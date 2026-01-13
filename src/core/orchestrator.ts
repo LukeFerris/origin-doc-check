@@ -6,7 +6,10 @@ import { runJudge } from '../agents/judge.js';
 import { debugLogger } from '../debug/logger.js';
 import type { Config, CostConfig } from '../config.js';
 import { getCostConfig } from '../config.js';
-import type { ValidationResult, TokenUsage } from '../types.js';
+import type { ValidationResult, TokenUsage, SemanticStats, DocFile } from '../types.js';
+import { isDatabaseInitialized, initDatabase, getDefaultDBPath } from '../semantic/db.js';
+import { filterRelevantDocs } from '../semantic/search.js';
+import { hasEmbeddingApiKey, getEmbeddingDimensions } from '../semantic/embeddings.js';
 
 /**
  * Calculate cost from token usage and cost config
@@ -84,6 +87,72 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
     console.log(`Docs to analyze: ${docsToAnalyze.length}`);
   }
 
+  // Step 3.5: Semantic pre-filtering (if enabled and DB exists)
+  let semanticStats: SemanticStats | undefined;
+  let docsForScouts: DocFile[] = docsToAnalyze;
+
+  if (config.semantic.enabled && !config.skipSemantic) {
+    const dbPath = getDefaultDBPath();
+
+    if (isDatabaseInitialized(dbPath) && hasEmbeddingApiKey()) {
+      debugLogger.event('Starting semantic search', {
+        threshold: config.semantic.threshold,
+        topK: config.semantic.topK,
+      });
+
+      const semanticStart = Date.now();
+      const db = initDatabase({ dbPath, dimensions: getEmbeddingDimensions() });
+
+      try {
+        const { relevant, scores } = await filterRelevantDocs(
+          commitMessage,
+          docsToAnalyze,
+          db,
+          {
+            threshold: config.semantic.threshold,
+            topK: config.semantic.topK,
+          }
+        );
+
+        docsForScouts = relevant;
+
+        const scoreValues = [...scores.values()];
+        semanticStats = {
+          enabled: true,
+          queryTimeMs: Date.now() - semanticStart,
+          totalDocs: docsToAnalyze.length,
+          filteredDocs: relevant.length,
+          avgSimilarity: scoreValues.length > 0
+            ? scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length
+            : 0,
+        };
+
+        debugLogger.event('Semantic search completed', {
+          filtered: relevant.length,
+          fromTotal: docsToAnalyze.length,
+          avgSimilarity: semanticStats.avgSimilarity,
+        });
+
+        if (config.verbose) {
+          console.log(`Semantic filter: ${relevant.length}/${docsToAnalyze.length} docs relevant (avg similarity: ${semanticStats.avgSimilarity.toFixed(3)})`);
+        }
+      } finally {
+        db.close();
+      }
+    } else {
+      debugLogger.event('Semantic search skipped', {
+        reason: !isDatabaseInitialized(dbPath) ? 'no index' : 'no API key',
+      });
+      if (config.verbose) {
+        if (!isDatabaseInitialized(dbPath)) {
+          console.log('Semantic index not found. Run "doc-check index" to create.');
+        } else {
+          console.log('OPENAI_API_KEY not set. Skipping semantic search.');
+        }
+      }
+    }
+  }
+
   // If dry run, return early
   if (config.dryRun) {
     debugLogger.event('Dry run mode - skipping LLM calls');
@@ -109,7 +178,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
 
   // Step 4: Run Scouts + Factory in parallel
   debugLogger.event('Starting Scouts + Factory in parallel', {
-    docsToAnalyze: docsToAnalyze.length,
+    docsForScouts: docsForScouts.length,
   });
   const scoutStart = Date.now();
   const factoryStart = Date.now();
@@ -118,7 +187,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
   debugLogger.event('Folder structure generated', { structure: folderStructure });
 
   const [scoutResult, factoryResult] = await Promise.all([
-    runScouts(commitMessage, docsToAnalyze, config),
+    runScouts(commitMessage, docsForScouts, config),
     runFactory(commitMessage, allDocs, folderStructure, config),
   ]);
 
@@ -189,6 +258,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
       factoryCost,
       judgeCost,
       totalCost,
+      semanticStats,
     },
   };
 }

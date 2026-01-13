@@ -36,6 +36,16 @@ const [scoutFindings, factoryOutput] = await Promise.all([
 ]);
 ```
 
+## Semantic Pre-Filtering Impact
+
+When semantic pre-filtering is enabled (via `doc-check index`), the input set for Scouts may be reduced before batching begins. This affects parallel processing:
+
+- **Reduced batch count**: If semantic search filters 100 docs to 15 relevant ones, only 1 batch runs instead of 4
+- **Faster total time**: Fewer docs means fewer LLM calls, even with the embedding overhead
+- **Tuning trade-offs**: Lower `--similarity-threshold` includes more docs (more batches), higher threshold reduces docs (fewer batches)
+
+The Factory always receives all docs regardless of semantic filtering, ensuring complete context for new doc proposals.
+
 ## Consequences
 
 ### Positive

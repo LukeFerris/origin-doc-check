@@ -10,6 +10,12 @@ This document describes how the three LLM agents (Scout, Factory, Judge) communi
                     │      (string)         │
                     └───────────────────────┘
                                │
+                               ▼
+                    ┌───────────────────────┐
+                    │  Semantic Pre-Filter  │
+                    │    (optional step)    │
+                    └───────────────────────┘
+                               │
               ┌────────────────┼────────────────┐
               │                │                │
               ▼                ▼                ▼
@@ -36,6 +42,36 @@ This document describes how the three LLM agents (Scout, Factory, Judge) communi
                     │  (final verdict)      │
                     └───────────────────────┘
 ```
+
+## Semantic Pre-Filtering (Optional)
+
+Before documentation files reach Scout agents, an optional semantic pre-filter can reduce the input set:
+
+### How It Works
+
+1. **Commit message embedding**: The commit message is converted to a 512-dimensional vector using OpenAI's `text-embedding-3-small` model
+2. **KNN search**: The vector is compared against indexed document chunks in the sqlite-vec index
+3. **Filtering**: Documents with chunks above the similarity threshold are selected
+4. **Top-K cutoff**: Only the top K most relevant documents pass through
+
+### Impact on Scouts
+
+- **Without pre-filtering**: All docs in `docsRoot` are sent to Scouts (minus staged files)
+- **With pre-filtering**: Only semantically relevant docs are sent to Scouts
+
+This reduces the number of Scout LLM calls, saving tokens and cost.
+
+### Configuration
+
+| Flag | Default | Effect |
+|------|---------|--------|
+| `--similarity-threshold` | `0.3` | Lower = more docs pass through |
+| `--top-k` | `20` | Maximum docs sent to Scouts |
+| `--skip-semantic` | `false` | Bypass pre-filtering entirely |
+
+### Factory Receives All Docs
+
+The Factory agent always receives all documentation files (as summaries), regardless of semantic filtering. This ensures it has complete context for proposing new documentation.
 
 ## Data Contracts
 

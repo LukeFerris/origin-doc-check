@@ -79,7 +79,35 @@ try {
 
 **Behavior**: Log error, continue with other operations, return conservative defaults.
 
-### 4. Schema Validation Errors (Retry + Fail-Open)
+### 4. Semantic Index/Embedding Errors (Fail-Open)
+
+Semantic pre-filtering may fail due to index or API issues:
+
+```typescript
+// If semantic search fails, proceed with all docs
+try {
+  const { relevant } = await filterRelevantDocs(commitMessage, docs, db);
+  docsForScouts = relevant;
+} catch (error) {
+  debugLogger.warn('Semantic filter failed, using all docs', error);
+  docsForScouts = docs;  // Fallback to all docs
+}
+```
+
+**Examples**:
+- Semantic index doesn't exist
+- Index is corrupt or incompatible
+- OpenAI embedding API failure
+- sqlite-vec extension load failure
+
+**Behavior**: Log warning, proceed with all documentation files (bypasses pre-filtering).
+
+**Operator response**:
+- Rebuild index: `rm -rf .semantic/ && doc-check index`
+- Bypass semantic: `doc-check --skip-semantic`
+- Check OpenAI API key and quota
+
+### 5. Schema Validation Errors (Retry + Fail-Open)
 
 LLM responses may not match expected schemas:
 

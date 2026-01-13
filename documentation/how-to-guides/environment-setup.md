@@ -165,8 +165,47 @@ To force a specific provider, set only that provider's key or use `LLM_MODEL`:
 LLM_MODEL=claude-haiku-4-5
 ```
 
+## Semantic Pre-Filtering Setup (Optional)
+
+doc-check can use semantic vector search to pre-filter documentation files, reducing LLM costs by only analyzing docs relevant to your commit message.
+
+### Dependencies
+
+Semantic search uses SQLite with the sqlite-vec extension. These are bundled as npm dependencies and require no additional system installation.
+
+### Building the Index
+
+Before using semantic pre-filtering, build the vector index:
+
+```bash
+doc-check index --verbose
+```
+
+This creates a `.semantic/index.db` file containing embeddings for all documentation files.
+
+**Note**: Building the index requires `OPENAI_API_KEY` for embeddings (even if you use a different provider for LLM analysis).
+
+### Updating the Index
+
+After changing documentation, update the index incrementally:
+
+```bash
+doc-check index --incremental
+```
+
+### Configuration Options
+
+| Variable | CLI Flag | Default | Description |
+|----------|----------|---------|-------------|
+| `SEMANTIC_THRESHOLD` | `--similarity-threshold` | `0.3` | Minimum cosine similarity (0-1) |
+| `SEMANTIC_TOP_K` | `--top-k` | `20` | Maximum docs to analyze |
+| - | `--skip-semantic` | - | Bypass pre-filtering |
+
+See [Semantic Vector Pre-Filtering](semantic-vector-pre-filtering.md) for detailed setup instructions.
+
 ## Next Steps
 
 - [Configure API Providers](configure-api-providers.md) - Detailed provider setup
 - [Customize Configuration](customize-configuration.md) - All configuration options
 - [Set Up Git Hooks](setup-pre-commit-hooks.md) - Automate validation
+- [Semantic Vector Pre-Filtering](semantic-vector-pre-filtering.md) - Reduce costs with vector search

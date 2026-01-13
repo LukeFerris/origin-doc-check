@@ -30,6 +30,15 @@ The validation flow is a pipeline that processes a git commit and produces a PAS
                                │
                                ▼
 ┌─────────────────────────────────────────────────────────────────┐
+│  2.5. Semantic Pre-Filtering (Optional)                         │
+│     • Embed commit message using OpenAI text-embedding-3-small  │
+│     • KNN search against indexed document chunks                │
+│     • Filter docs by similarity threshold and top-K             │
+│     • Pass only relevant docs to Scout analysis                 │
+└─────────────────────────────────────────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────────┐
 │  3. Parallel Analysis                                           │
 │                                                                 │
 │     ┌──────────────┐              ┌──────────────┐              │
@@ -94,6 +103,37 @@ Key behaviors:
 - Supports extensions: `.md`, `.mdx`, `.rst`, `.txt`, `.adoc`
 - Excludes docs that are already staged (they're being actively modified)
 - Generates a tree view of the folder structure for agent context
+
+### 2.5. Semantic Pre-Filtering (Optional)
+
+**Location**: `src/core/orchestrator.ts`, `src/semantic/`
+
+When a semantic index exists and `OPENAI_API_KEY` is available, doc-check can pre-filter documents by semantic similarity to the commit message:
+
+```typescript
+const { relevant, scores } = await filterRelevantDocs(
+  commitMessage,
+  docsToAnalyze,
+  db,
+  { threshold: config.semantic.threshold, topK: config.semantic.topK }
+);
+docsForScouts = relevant;
+```
+
+Key behaviors:
+- **Index required**: Run `doc-check index` to build the SQLite + sqlite-vec index
+- **Embedding model**: Uses OpenAI `text-embedding-3-small` with 512 dimensions
+- **Chunking**: Documents are split by paragraphs for fine-grained matching
+- **Threshold**: Only docs with similarity > threshold (default 0.3) are included
+- **Top-K**: Maximum number of docs to pass to Scouts (default 20)
+- **Fallback**: If index doesn't exist or API key is missing, all docs are analyzed
+
+Configuration flags:
+- `--similarity-threshold <n>` - Adjust minimum similarity (0-1)
+- `--top-k <n>` - Maximum docs to analyze
+- `--skip-semantic` - Bypass pre-filtering entirely
+
+See [How to Use Semantic Vector Pre-Filtering](../how-to-guides/semantic-vector-pre-filtering.md) for setup details.
 
 ### 3. Parallel Analysis
 

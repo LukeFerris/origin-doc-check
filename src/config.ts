@@ -48,6 +48,16 @@ export function getApiKeyEnvVar(provider: LLMProvider): string {
 }
 
 /**
+ * Semantic search configuration schema
+ */
+const SemanticConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  threshold: z.number().min(0).max(1).default(0.3),
+  topK: z.number().int().positive().default(20),
+  dbPath: z.string().default('.semantic/index.db'),
+});
+
+/**
  * Configuration schema
  */
 const ConfigSchema = z.object({
@@ -60,6 +70,8 @@ const ConfigSchema = z.object({
   dryRun: z.boolean().default(false),
   debug: z.boolean().default(false),
   commitMsgFile: z.string().optional(),  // Path to commit message file (from commit-msg hook $1)
+  semantic: SemanticConfigSchema.default({}),
+  skipSemantic: z.boolean().default(false),
 });
 
 export type Config = z.infer<typeof ConfigSchema> & {
@@ -80,6 +92,9 @@ export interface CLIOptions {
   dryRun?: boolean;
   debug?: boolean;
   commitMsgFile?: string;  // Path to commit message file (from commit-msg hook $1)
+  similarityThreshold?: number;
+  topK?: number;
+  skipSemantic?: boolean;
 }
 
 /**
@@ -113,6 +128,13 @@ export function loadConfig(cliOptions: CLIOptions = {}): Config {
     dryRun: cliOptions.dryRun ?? false,
     debug: cliOptions.debug ?? process.env.DEBUG === 'true',
     commitMsgFile: cliOptions.commitMsgFile,
+    semantic: {
+      enabled: process.env.SEMANTIC_SKIP !== 'true',
+      threshold: cliOptions.similarityThreshold ?? parseFloatEnv('SEMANTIC_THRESHOLD') ?? 0.3,
+      topK: cliOptions.topK ?? parseIntEnv('SEMANTIC_TOP_K', 20),
+      dbPath: '.semantic/index.db',
+    },
+    skipSemantic: cliOptions.skipSemantic ?? process.env.SEMANTIC_SKIP === 'true',
   };
 
   // Validate with zod

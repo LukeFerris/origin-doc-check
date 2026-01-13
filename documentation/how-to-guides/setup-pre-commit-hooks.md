@@ -166,6 +166,54 @@ This ensures:
 - Check that the key is valid and has appropriate permissions
 - Ensure `.env` file is in the project root if using that method
 
+## Semantic Pre-Filtering with Hooks
+
+doc-check supports semantic vector pre-filtering to reduce LLM costs. When using this feature with hooks:
+
+### Setting Up the Index
+
+Build the semantic index before using hooks:
+
+```bash
+# Initial setup (run once)
+doc-check index --verbose
+```
+
+### Keeping the Index Updated
+
+Option 1: **Update in CI** (recommended for teams)
+```yaml
+# .github/workflows/index-docs.yml
+- name: Update doc-check index
+  run: doc-check index --incremental
+  env:
+    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+```
+
+Option 2: **Update in hooks** (for single developers)
+```bash
+# .husky/commit-msg
+doc-check index --incremental 2>/dev/null || true
+doc-check --commit-msg-file "$1"
+```
+
+### Disabling Semantic Search in Hooks
+
+If you don't want to use semantic filtering:
+
+```bash
+# .husky/commit-msg
+doc-check --skip-semantic --commit-msg-file "$1"
+```
+
+### Configuration Flags for Hooks
+
+| Flag | Purpose | Example |
+|------|---------|---------|
+| `--similarity-threshold` | Tune sensitivity | `0.2` for more docs, `0.5` for fewer |
+| `--top-k` | Limit docs analyzed | `10` for speed, `50` for thoroughness |
+| `--skip-semantic` | Bypass pre-filtering | Use if index unavailable |
+
 ## Example Complete Setup
 
 `.husky/commit-msg`:

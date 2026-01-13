@@ -248,6 +248,53 @@ doc-check --debug
 
 Creates detailed log file in `.origin-doc-check/`.
 
+## Semantic Pre-Filtering Configuration
+
+doc-check can pre-filter documentation files using semantic vector search. This requires building an index first with `doc-check index`.
+
+### CLI Flags
+
+```bash
+# Tune similarity threshold (0-1, default 0.3)
+doc-check --similarity-threshold 0.4
+
+# Limit max docs from search (default 20)
+doc-check --top-k 30
+
+# Bypass semantic filtering entirely
+doc-check --skip-semantic
+```
+
+### Environment Variables
+
+```bash
+# .env
+SEMANTIC_THRESHOLD=0.3   # Minimum cosine similarity
+SEMANTIC_TOP_K=20        # Maximum docs to analyze
+```
+
+### Building and Updating the Index
+
+```bash
+# Initial build
+doc-check index --verbose
+
+# Incremental updates (only changed docs)
+doc-check index --incremental
+
+# Show index statistics
+doc-check index --stats
+```
+
+### When to Use Each Setting
+
+| Scenario | Configuration |
+|----------|--------------|
+| Large doc base (100+ files) | Lower threshold (0.2), higher top-k (50) |
+| Fast commit hooks | Higher threshold (0.4), lower top-k (10) |
+| Thorough CI checks | `--skip-semantic` to check all docs |
+| No OpenAI API key | `--skip-semantic` (required) |
+
 ## Environment Variable Reference
 
 | Variable | Description | Default |
@@ -262,6 +309,8 @@ Creates detailed log file in `.origin-doc-check/`.
 | `OPENAI_API_KEY` | OpenAI API key | - |
 | `ANTHROPIC_API_KEY` | Anthropic API key | - |
 | `GOOGLE_API_KEY` | Google API key | - |
+| `SEMANTIC_THRESHOLD` | Similarity threshold (0-1) | `0.3` |
+| `SEMANTIC_TOP_K` | Max docs from semantic search | `20` |
 | `COST_INPUT_<model>` | Cost per million input tokens | - |
 | `COST_OUTPUT_<model>` | Cost per million output tokens | - |
 

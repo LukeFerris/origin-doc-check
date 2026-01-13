@@ -80,6 +80,17 @@ export interface StagedFile {
 }
 
 /**
+ * Semantic search statistics
+ */
+export interface SemanticStats {
+  enabled: boolean;
+  queryTimeMs: number;
+  totalDocs: number;
+  filteredDocs: number;
+  avgSimilarity: number;
+}
+
+/**
  * Validation result from orchestrator
  */
 export interface ValidationResult {
@@ -103,6 +114,7 @@ export interface ValidationResult {
     factoryCost?: number;
     judgeCost?: number;
     totalCost?: number;
+    semanticStats?: SemanticStats;
   };
 }
 

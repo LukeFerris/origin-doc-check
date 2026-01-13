@@ -237,6 +237,76 @@ Cost: not configured (add COST_INPUT_gpt_5_mini and COST_OUTPUT_gpt_5_mini to .e
 
 **Verification**: Run `doc-check --verbose` and check for a "Cost:" line showing dollar amounts (e.g., `Cost: scout=$0.0012, ...`).
 
+## Semantic Pre-Filtering Issues
+
+### Documents Being Excluded Unexpectedly
+
+**Symptom**: Docs that should be analyzed are filtered out by semantic search.
+
+**Diagnosis**:
+```bash
+doc-check --verbose
+# Look for "Semantic filter: X/Y docs" in output
+```
+
+**Solutions**:
+1. Lower the similarity threshold:
+   ```bash
+   doc-check --similarity-threshold 0.2
+   ```
+2. Increase top-K limit:
+   ```bash
+   doc-check --top-k 50
+   ```
+3. Bypass semantic filtering entirely:
+   ```bash
+   doc-check --skip-semantic
+   ```
+
+### Index Build Failures
+
+**Symptom**: `doc-check index` fails with an error.
+
+**Common causes and solutions**:
+
+1. **Missing OpenAI API key**:
+   ```bash
+   export OPENAI_API_KEY=sk-...
+   ```
+
+2. **sqlite-vec load error**:
+   - Ensure you're using Node.js 18+ (required for native modules)
+   - Run `npm rebuild better-sqlite3` to recompile
+
+3. **Stale/corrupt index**:
+   ```bash
+   rm -rf .semantic/
+   doc-check index --verbose
+   ```
+
+### Index Out of Date
+
+**Symptom**: Newly added docs aren't being found by semantic search.
+
+**Solution**: Update the index incrementally:
+```bash
+doc-check index --incremental
+```
+
+Or rebuild completely:
+```bash
+rm -rf .semantic/ && doc-check index
+```
+
+### Embedding API Errors
+
+**Symptom**: Errors during `doc-check index` related to OpenAI API.
+
+**Solutions**:
+1. Check API key is valid and has quota
+2. Check network connectivity
+3. For rate limits, wait and retry
+
 ## Getting Help
 
 If you're still stuck:

@@ -52,6 +52,10 @@ function formatText(result: ValidationResult, config: Config): string {
   lines.push('─── Analysis Summary ───────────────────────────────────────────');
   lines.push(`  Documentation files scanned: ${result.stats.docsScanned}`);
   lines.push(`  Documentation files skipped (staged): ${result.stats.docsSkipped}`);
+  if (result.stats.semanticStats?.enabled) {
+    const ss = result.stats.semanticStats;
+    lines.push(`  Semantic filter: ${ss.filteredDocs}/${ss.totalDocs} docs (${ss.queryTimeMs}ms, avg similarity: ${ss.avgSimilarity.toFixed(3)})`);
+  }
   lines.push(`  Scout findings: ${result.scoutFindings.length}`);
   if (result.factoryOutput) {
     lines.push(`  Factory proposals: ${result.factoryOutput.proposed_files.length}`);

@@ -192,3 +192,39 @@ If you hit rate limits:
 1. Use a smaller model (mini/haiku/flash)
 2. Reduce `--max-batch-size` to process fewer docs in parallel
 3. Increase `--timeout` to allow more time between retries
+
+## Embedding Provider for Semantic Search
+
+When using semantic pre-filtering (`doc-check index`), doc-check uses **OpenAI's `text-embedding-3-small` model** for embeddings. This requires `OPENAI_API_KEY` even if you use a different provider (Anthropic, Google) for LLM analysis.
+
+### Why OpenAI for Embeddings?
+
+- `text-embedding-3-small` offers excellent quality at low cost
+- Consistent embedding dimensions (512) for efficient storage
+- The Vercel AI SDK provides seamless integration
+
+### Setting Up Embeddings
+
+```bash
+# Required for doc-check index (regardless of LLM provider)
+OPENAI_API_KEY=sk-...
+```
+
+If you use Anthropic or Google for LLM analysis, you'll need both keys:
+```bash
+# For embeddings (semantic search)
+OPENAI_API_KEY=sk-...
+
+# For LLM analysis (Scout/Factory/Judge)
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+### Skipping Semantic Search
+
+If you don't want to use OpenAI for embeddings, bypass semantic filtering:
+
+```bash
+doc-check --skip-semantic
+```
+
+This analyzes all documentation files without pre-filtering (original behavior).
