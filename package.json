@@ -23,12 +23,13 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "ai": "^4.0.0",
-    "@ai-sdk/google": "^1.0.0",
     "@ai-sdk/anthropic": "^1.0.0",
+    "@ai-sdk/google": "^1.0.0",
     "@ai-sdk/openai": "^1.0.0",
+    "ai": "^4.0.0",
     "better-sqlite3": "^11.0.0",
     "commander": "^12.0.0",
+    "dotenv": "^17.2.3",
     "glob": "^11.0.0",
     "sqlite-vec": "^0.1.0",
     "zod": "^3.23.0"
@@ -39,6 +40,7 @@
     "@types/node": "*",
     "@typescript-eslint/eslint-plugin": "*",
     "@typescript-eslint/parser": "*",
+    "@vitest/coverage-v8": "*",
     "esbuild": "^0.24.0",
     "eslint": "*",
     "eslint-plugin-import": "*",
@@ -52,8 +54,7 @@
     "tsx": "^4.0.0",
     "typescript": "*",
     "typescript-eslint": "*",
-    "vitest": "*",
-    "@vitest/coverage-v8": "*"
+    "vitest": "*"
   },
   "lint-staged": {
     "src/**/*.ts": [

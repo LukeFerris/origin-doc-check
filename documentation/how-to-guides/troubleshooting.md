@@ -271,8 +271,9 @@ npm run test:coverage
 
 **Solutions**:
 1. Add more tests to increase coverage
-2. Current thresholds: statements 95%, branches 95%, functions 95%, lines 95%
+2. Current thresholds: statements 95%, branches 90%, functions 95%, lines 95%
 3. Thresholds are defined in `vitest.config.ts` and `scripts/check-staged-coverage.mjs`
+4. Type-only files (`src/types.ts`, `src/semantic/types.ts`) are excluded from coverage
 
 ### Bypassing Pre-Commit Tests (Emergency)
 

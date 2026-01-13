@@ -104,7 +104,7 @@ export ANTHROPIC_API_KEY=your-key-here
 export GOOGLE_API_KEY=your-key-here
 ```
 
-Or use a `.env` file in your project root:
+Or use a `.env` file in your project root (automatically loaded via `dotenv/config`):
 
 ```bash
 OPENAI_API_KEY=your-key-here
@@ -114,7 +114,7 @@ OPENAI_API_KEY=your-key-here
 # COST_OUTPUT_gpt_5_mini=0.60
 ```
 
-With cost configuration, verbose/debug output shows token costs per agent.
+doc-check automatically loads `.env` files at startup, so you don't need to manually export environment variables or source the file. With cost configuration, verbose/debug output shows token costs per agent.
 
 ## Verifying the Setup
 
@@ -185,9 +185,11 @@ Coverage thresholds are defined in `vitest.config.ts` and `scripts/check-staged-
 | Metric | Threshold |
 |--------|-----------|
 | Statements | 95% |
-| Branches | 95% |
+| Branches | 90% |
 | Functions | 95% |
 | Lines | 95% |
+
+Note: Type-only files (`src/types.ts`, `src/semantic/types.ts`) are excluded from coverage as they contain only TypeScript interfaces with no executable code.
 
 ### Running Tests Locally
 

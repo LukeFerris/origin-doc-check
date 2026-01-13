@@ -30,6 +30,8 @@ The SDK provides:
 
 Provider selection is determined by model name prefix (e.g., `gemini-` → Google, `claude-` → Anthropic, `gpt-` → OpenAI).
 
+API keys are loaded from environment variables (`GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`), which can be set directly in the shell or via `.env` files (auto-loaded via `dotenv/config` at application startup).
+
 ## Consequences
 
 ### Positive

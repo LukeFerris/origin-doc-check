@@ -116,6 +116,45 @@ describe('chunkDocument', () => {
       expect(chunks[i].index).toBe(i);
     }
   });
+
+  it('should split very long chunks at sentence boundaries', () => {
+    // Create a single paragraph that exceeds maxChunkLength with multiple sentences
+    const sentences = [
+      'This is the first sentence with enough content.',
+      'Here is another sentence that adds more length.',
+      'Yet another sentence to make this paragraph very long.',
+      'And more content to push us over the limit.',
+      'Final sentence to ensure we exceed the threshold.',
+    ];
+    const content = sentences.join(' ');
+
+    const chunks = chunkDocument(content, { maxChunkLength: 100, minChunkLength: 30 });
+
+    // Should be split into multiple chunks
+    expect(chunks.length).toBeGreaterThan(1);
+    // Each chunk should be under max length
+    for (const chunk of chunks) {
+      expect(chunk.content.length).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it('should handle splitting when sentences cannot meet minimum length', () => {
+    // Content that when split results in chunks below minLength
+    const content = 'A. B. C. D. E. F. G. H.';
+    const chunks = chunkDocument(content, { maxChunkLength: 10, minChunkLength: 5 });
+
+    // Should handle gracefully
+    expect(chunks.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('should preserve original chunk when splitting produces no valid chunks', () => {
+    // Single long sentence that cannot be split
+    const content = 'A'.repeat(200);
+    const chunks = chunkDocument(content, { maxChunkLength: 100, minChunkLength: 50 });
+
+    // Should return at least one chunk
+    expect(chunks.length).toBeGreaterThanOrEqual(1);
+  });
 });
 
 describe('mergeSmallChunks', () => {

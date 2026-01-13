@@ -19,8 +19,14 @@ Configuration needs to be flexible but predictable. Users should understand whic
 We implement a three-tier configuration hierarchy with clear precedence:
 
 ```
-CLI Options (highest) > Environment Variables > Defaults (lowest)
+CLI Options (highest) > Environment Variables > .env file > Defaults (lowest)
 ```
+
+**Automatic .env loading**: doc-check uses `dotenv/config` to automatically load environment variables from a `.env` file in the project root at startup. This means:
+- API keys and cost settings can be stored in `.env` instead of requiring manual export
+- No need to source the `.env` file manually before running doc-check
+- Environment variables set in the shell take precedence over `.env` values
+- The `.env` file should be added to `.gitignore` to prevent committing secrets
 
 Configuration loading in `loadConfig()`:
 ```typescript

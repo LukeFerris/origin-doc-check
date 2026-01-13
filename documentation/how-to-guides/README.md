@@ -18,6 +18,10 @@ Practical, step-by-step guides for common doc-check tasks.
 
 - [Semantic Vector Pre-Filtering](semantic-vector-pre-filtering.md) - Use vector search to pre-filter docs and reduce LLM costs
 
+### Development
+
+- [Testing and Coverage](testing-and-coverage.md) - Run unit tests and understand coverage reports
+
 ### Troubleshooting
 
 - [Troubleshooting Guide](troubleshooting.md) - Diagnose and resolve common issues
@@ -25,7 +29,14 @@ Practical, step-by-step guides for common doc-check tasks.
 ## Quick Start
 
 1. Get an API key from your preferred provider (OpenAI, Anthropic, or Google)
-2. Set the environment variable (e.g., `export OPENAI_API_KEY=your-key`)
+2. Set the environment variable in one of two ways:
+   - Add to a `.env` file in your project root (auto-loaded via `dotenv/config`):
+     ```bash
+     OPENAI_API_KEY=your-key
+     ```
+   - Or export directly: `export OPENAI_API_KEY=your-key`
 3. Run `doc-check` in your git repository
+
+Note: doc-check automatically loads `.env` files at startup, so you don't need to manually export environment variables each time.
 
 For detailed setup instructions, start with the [Configure API Providers](configure-api-providers.md) guide.

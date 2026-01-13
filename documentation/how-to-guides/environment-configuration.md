@@ -4,7 +4,7 @@ This guide explains how to configure doc-check using environment variables and `
 
 ## Using a .env File
 
-doc-check automatically loads environment variables from a `.env` file in your project root.
+doc-check automatically loads environment variables from a `.env` file in your project root via `dotenv/config`. This happens at application startup, so you don't need to manually export variables or source the file.
 
 ### Step 1: Create Your .env File
 

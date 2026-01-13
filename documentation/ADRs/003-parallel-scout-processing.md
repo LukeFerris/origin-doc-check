@@ -16,7 +16,7 @@ We implement parallel Scout processing with configurable batch size:
 
 1. **Parallel execution**: Scouts run concurrently using `Promise.all()` within each batch
 2. **Batch processing**: Large doc sets are processed in batches of `maxBatchSize` (default: 30)
-3. **Configurable limit**: Users can adjust `maxBatchSize` via environment variable or CLI option to match their provider's rate limits
+3. **Configurable limit**: Users can adjust `maxBatchSize` via environment variable (including `.env` files auto-loaded via `dotenv/config`) or CLI option to match their provider's rate limits
 4. **Error isolation**: Individual Scout failures don't fail the entire batch; errors are logged and processing continues
 
 The `generateBatch()` function in the LLM provider handles orchestration:

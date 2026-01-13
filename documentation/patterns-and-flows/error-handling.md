@@ -254,6 +254,8 @@ Debug logs include:
 
 Enable with `--debug` flag to write logs to timestamped files.
 
+Note: doc-check automatically loads environment variables from `.env` files via `dotenv/config`, so API keys and cost settings can be stored there instead of requiring manual export.
+
 ### Token and Cost Information
 
 Debug logs and verbose output (`--verbose`) display:

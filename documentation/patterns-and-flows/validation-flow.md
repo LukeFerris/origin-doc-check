@@ -24,9 +24,11 @@ Before doc-check runs, lint-staged performs pre-commit validation on staged Type
 
 Coverage thresholds are defined in `vitest.config.ts`:
 - **Statements**: 95%
-- **Branches**: 95%
+- **Branches**: 90%
 - **Functions**: 95%
 - **Lines**: 95%
+
+Note: Type-only files (`src/types.ts`, `src/semantic/types.ts`) are excluded from coverage as they contain no executable code.
 
 If any step fails, the commit is blocked before doc-check runs.
 
@@ -136,7 +138,7 @@ Key behaviors:
 
 **Location**: `src/core/orchestrator.ts`, `src/semantic/`
 
-When a semantic index exists and `OPENAI_API_KEY` is available, doc-check can pre-filter documents by semantic similarity to the commit message:
+When a semantic index exists and `OPENAI_API_KEY` is available (via environment variable or `.env` file - see below), doc-check can pre-filter documents by semantic similarity to the commit message:
 
 ```typescript
 const { relevant, scores } = await filterRelevantDocs(
@@ -273,3 +275,20 @@ Costs are displayed in:
 - **Verbose output** (with `--verbose`): Summary line with totals
 
 If cost configuration is missing, token counts are still shown but costs are omitted with a configuration hint.
+
+## Environment Variable Loading
+
+doc-check automatically loads environment variables from a `.env` file in the project root via `dotenv/config`. This means API keys and cost configuration can be stored in `.env` instead of requiring manual export:
+
+```bash
+# .env (auto-loaded, should be in .gitignore)
+OPENAI_API_KEY=sk-...
+GOOGLE_API_KEY=...
+ANTHROPIC_API_KEY=...
+
+# Optional cost tracking
+COST_INPUT_gpt_5_mini=0.15
+COST_OUTPUT_gpt_5_mini=0.60
+```
+
+Environment variables set in the shell take precedence over `.env` file values.

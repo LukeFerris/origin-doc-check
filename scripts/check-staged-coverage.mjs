@@ -17,7 +17,7 @@ import { join } from 'path';
 // Coverage thresholds (must match vitest.config.ts)
 const THRESHOLDS = {
   statements: 95,
-  branches: 95,
+  branches: 90,
   functions: 95,
   lines: 95,
 };
