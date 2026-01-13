@@ -71,7 +71,6 @@ const ConfigSchema = z.object({
   debug: z.boolean().default(false),
   commitMsgFile: z.string().optional(),  // Path to commit message file (from commit-msg hook $1)
   semantic: SemanticConfigSchema.default({}),
-  skipSemantic: z.boolean().default(false),
 });
 
 export type Config = z.infer<typeof ConfigSchema> & {
@@ -94,7 +93,6 @@ export interface CLIOptions {
   commitMsgFile?: string;  // Path to commit message file (from commit-msg hook $1)
   similarityThreshold?: number;
   topK?: number;
-  skipSemantic?: boolean;
 }
 
 /**
@@ -129,12 +127,11 @@ export function loadConfig(cliOptions: CLIOptions = {}): Config {
     debug: cliOptions.debug ?? process.env.DEBUG === 'true',
     commitMsgFile: cliOptions.commitMsgFile,
     semantic: {
-      enabled: process.env.SEMANTIC_SKIP !== 'true',
+      enabled: true,
       threshold: cliOptions.similarityThreshold ?? parseFloatEnv('SEMANTIC_THRESHOLD') ?? 0.3,
       topK: cliOptions.topK ?? parseIntEnv('SEMANTIC_TOP_K', 20),
       dbPath: '.semantic/index.db',
     },
-    skipSemantic: cliOptions.skipSemantic ?? process.env.SEMANTIC_SKIP === 'true',
   };
 
   // Validate with zod

@@ -1,6 +1,8 @@
 # How to Use Semantic Vector Pre-Filtering
 
-doc-check includes optional semantic vector search to pre-filter documentation files before Scout analysis. This reduces LLM costs and improves performance as your documentation base grows.
+doc-check uses semantic vector search to pre-filter documentation files before Scout analysis. This reduces LLM costs and improves performance as your documentation base grows.
+
+**Important**: Semantic search is mandatory. Validation will fail with an ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
 ## Overview
 
@@ -99,19 +101,6 @@ doc-check --top-k 50
 doc-check --top-k 10
 ```
 
-### Disabling Semantic Search
-
-To bypass semantic pre-filtering and analyze all documents:
-
-```bash
-doc-check --skip-semantic
-```
-
-This is useful when:
-- The semantic index doesn't exist yet
-- You want to ensure all docs are checked
-- Debugging semantic search behavior
-
 ### Environment Variables
 
 You can also configure via environment variables:
@@ -120,7 +109,6 @@ You can also configure via environment variables:
 # .env
 SEMANTIC_THRESHOLD=0.3   # Similarity threshold
 SEMANTIC_TOP_K=20        # Max docs to return
-SEMANTIC_SKIP=false      # Set to true to bypass
 ```
 
 ## How It Works
@@ -150,15 +138,23 @@ The output format shows:
 
 ### "Semantic index not found"
 
-Run `doc-check index` to build the index first.
+Validation requires the semantic index to be built. Run:
+
+```bash
+doc-check index
+```
+
+This error will block commits until the index is built.
 
 ### "OPENAI_API_KEY environment variable is required"
 
-Semantic indexing requires an OpenAI API key for embeddings:
+Semantic search requires an OpenAI API key for embeddings. This error will block commits until the key is configured:
 
 ```bash
 export OPENAI_API_KEY=sk-...
 ```
+
+Or add to your `.env` file.
 
 ### Low similarity scores
 
@@ -197,16 +193,18 @@ If you encounter sqlite-vec extension errors:
 
 When using doc-check as a pre-commit hook:
 
-1. Ensure the index exists before commits
-2. Consider running `doc-check index --incremental` as part of your workflow
-3. Use `--skip-semantic` if index maintenance isn't feasible
+1. **Build the index first**: Run `doc-check index` before enabling the commit hook
+2. **Set OPENAI_API_KEY**: Ensure the API key is available in your environment or `.env` file
+3. **Keep index updated**: Run `doc-check index --incremental` periodically or in CI
 
-Example hook configuration:
+Example setup:
 
 ```bash
-# Run indexer before validation (optional)
-doc-check index --incremental 2>/dev/null || true
+# Initial setup (run once)
+doc-check index
 
-# Run validation with semantic search
-doc-check
+# Subsequent updates (run periodically or in CI)
+doc-check index --incremental
 ```
+
+**Note**: Commits will be blocked if the semantic index doesn't exist or `OPENAI_API_KEY` is missing.

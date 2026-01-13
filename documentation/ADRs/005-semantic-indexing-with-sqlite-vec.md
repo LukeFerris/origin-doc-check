@@ -96,7 +96,7 @@ CREATE VIRTUAL TABLE vec_chunks USING vec0(
 ### CLI Integration
 
 ```bash
-# Build full index
+# Build full index (required before first commit)
 doc-check index
 
 # Incremental update (only changed docs)
@@ -107,10 +107,9 @@ doc-check index --stats
 
 # Validation with semantic filtering
 doc-check --similarity-threshold 0.3 --top-k 20
-
-# Bypass semantic filtering
-doc-check --skip-semantic
 ```
+
+**Note**: Semantic pre-filtering is mandatory. Validation fails with ERROR if the index is not built or `OPENAI_API_KEY` is missing.
 
 ## Consequences
 
@@ -141,10 +140,13 @@ doc-check --skip-semantic
 
 | Scenario | Behavior |
 |----------|----------|
-| Index doesn't exist | Proceed with all docs (original behavior) |
+| Index doesn't exist | ERROR verdict, blocks commit |
+| `OPENAI_API_KEY` missing | ERROR verdict, blocks commit |
 | Index corrupt | Rebuild with `doc-check index` |
-| Embedding API fails | Fail-open, analyze all docs |
+| Runtime embedding API fails | Fail-open, analyze all docs |
 | sqlite-vec load fails | Error with installation instructions |
+
+**Note**: Missing index or API key are fatal errors that block commits. Runtime failures (API timeouts, etc.) still fail-open to avoid blocking on transient issues.
 
 ## Alternatives Considered
 

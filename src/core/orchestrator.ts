@@ -87,69 +87,103 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
     console.log(`Docs to analyze: ${docsToAnalyze.length}`);
   }
 
-  // Step 3.5: Semantic pre-filtering (if enabled and DB exists)
+  // Step 3.5: Semantic pre-filtering (required)
   let semanticStats: SemanticStats | undefined;
   let docsForScouts: DocFile[] = docsToAnalyze;
 
-  if (config.semantic.enabled && !config.skipSemantic) {
+  if (config.semantic.enabled) {
     const dbPath = getDefaultDBPath();
 
-    if (isDatabaseInitialized(dbPath) && hasEmbeddingApiKey()) {
-      debugLogger.event('Starting semantic search', {
-        threshold: config.semantic.threshold,
-        topK: config.semantic.topK,
-      });
+    // Check prerequisites - fail if not met
+    if (!isDatabaseInitialized(dbPath)) {
+      debugLogger.event('Semantic index not found - failing');
+      return {
+        verdict: 'ERROR',
+        commitMessage,
+        scoutFindings: [],
+        factoryOutput: null,
+        judgeOutput: null,
+        error: 'Semantic index not found. Run "doc-check index" to build it.',
+        stats: {
+          docsScanned: allDocs.length,
+          docsSkipped: stagedDocPaths.length,
+          scoutDurationMs: 0,
+          factoryDurationMs: 0,
+          judgeDurationMs: 0,
+          totalDurationMs: Date.now() - startTime,
+          scoutTokens: { inputTokens: 0, outputTokens: 0 },
+          factoryTokens: { inputTokens: 0, outputTokens: 0 },
+          judgeTokens: { inputTokens: 0, outputTokens: 0 },
+        },
+      };
+    }
 
-      const semanticStart = Date.now();
-      const db = initDatabase({ dbPath, dimensions: getEmbeddingDimensions() });
+    if (!hasEmbeddingApiKey()) {
+      debugLogger.event('Embedding API key not found - failing');
+      return {
+        verdict: 'ERROR',
+        commitMessage,
+        scoutFindings: [],
+        factoryOutput: null,
+        judgeOutput: null,
+        error: 'OPENAI_API_KEY environment variable is required for semantic search.',
+        stats: {
+          docsScanned: allDocs.length,
+          docsSkipped: stagedDocPaths.length,
+          scoutDurationMs: 0,
+          factoryDurationMs: 0,
+          judgeDurationMs: 0,
+          totalDurationMs: Date.now() - startTime,
+          scoutTokens: { inputTokens: 0, outputTokens: 0 },
+          factoryTokens: { inputTokens: 0, outputTokens: 0 },
+          judgeTokens: { inputTokens: 0, outputTokens: 0 },
+        },
+      };
+    }
 
-      try {
-        const { relevant, scores } = await filterRelevantDocs(
-          commitMessage,
-          docsToAnalyze,
-          db,
-          {
-            threshold: config.semantic.threshold,
-            topK: config.semantic.topK,
-          }
-        );
+    debugLogger.event('Starting semantic search', {
+      threshold: config.semantic.threshold,
+      topK: config.semantic.topK,
+    });
 
-        docsForScouts = relevant;
+    const semanticStart = Date.now();
+    const db = initDatabase({ dbPath, dimensions: getEmbeddingDimensions() });
 
-        const scoreValues = [...scores.values()];
-        semanticStats = {
-          enabled: true,
-          queryTimeMs: Date.now() - semanticStart,
-          totalDocs: docsToAnalyze.length,
-          filteredDocs: relevant.length,
-          avgSimilarity: scoreValues.length > 0
-            ? scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length
-            : 0,
-        };
-
-        debugLogger.event('Semantic search completed', {
-          filtered: relevant.length,
-          fromTotal: docsToAnalyze.length,
-          avgSimilarity: semanticStats.avgSimilarity,
-        });
-
-        if (config.verbose) {
-          console.log(`Semantic filter: ${relevant.length}/${docsToAnalyze.length} docs relevant (avg similarity: ${semanticStats.avgSimilarity.toFixed(3)})`);
+    try {
+      const { relevant, scores } = await filterRelevantDocs(
+        commitMessage,
+        docsToAnalyze,
+        db,
+        {
+          threshold: config.semantic.threshold,
+          topK: config.semantic.topK,
         }
-      } finally {
-        db.close();
-      }
-    } else {
-      debugLogger.event('Semantic search skipped', {
-        reason: !isDatabaseInitialized(dbPath) ? 'no index' : 'no API key',
+      );
+
+      docsForScouts = relevant;
+
+      const scoreValues = [...scores.values()];
+      semanticStats = {
+        enabled: true,
+        queryTimeMs: Date.now() - semanticStart,
+        totalDocs: docsToAnalyze.length,
+        filteredDocs: relevant.length,
+        avgSimilarity: scoreValues.length > 0
+          ? scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length
+          : 0,
+      };
+
+      debugLogger.event('Semantic search completed', {
+        filtered: relevant.length,
+        fromTotal: docsToAnalyze.length,
+        avgSimilarity: semanticStats.avgSimilarity,
       });
+
       if (config.verbose) {
-        if (!isDatabaseInitialized(dbPath)) {
-          console.log('Semantic index not found. Run "doc-check index" to create.');
-        } else {
-          console.log('OPENAI_API_KEY not set. Skipping semantic search.');
-        }
+        console.log(`Semantic filter: ${relevant.length}/${docsToAnalyze.length} docs relevant (avg similarity: ${semanticStats.avgSimilarity.toFixed(3)})`);
       }
+    } finally {
+      db.close();
     }
   }
 

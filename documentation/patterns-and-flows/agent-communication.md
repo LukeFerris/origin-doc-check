@@ -13,7 +13,7 @@ This document describes how the three LLM agents (Scout, Factory, Judge) communi
                                ▼
                     ┌───────────────────────┐
                     │  Semantic Pre-Filter  │
-                    │    (optional step)    │
+                    │   (required step)     │
                     └───────────────────────┘
                                │
               ┌────────────────┼────────────────┐
@@ -43,9 +43,9 @@ This document describes how the three LLM agents (Scout, Factory, Judge) communi
                     └───────────────────────┘
 ```
 
-## Semantic Pre-Filtering (Optional)
+## Semantic Pre-Filtering (Required)
 
-Before documentation files reach Scout agents, an optional semantic pre-filter can reduce the input set:
+Before documentation files reach Scout agents, semantic pre-filtering reduces the input set to relevant documents:
 
 ### How It Works
 
@@ -67,7 +67,8 @@ This reduces the number of Scout LLM calls, saving tokens and cost.
 |------|---------|--------|
 | `--similarity-threshold` | `0.3` | Lower = more docs pass through |
 | `--top-k` | `20` | Maximum docs sent to Scouts |
-| `--skip-semantic` | `false` | Bypass pre-filtering entirely |
+
+**Note**: Semantic pre-filtering is mandatory. Validation will fail with ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
 ### Factory Receives All Docs
 

@@ -71,9 +71,9 @@ GOOGLE_API_KEY=
 
 | Variable | Required | Description | Default |
 |----------|----------|-------------|---------|
-| `OPENAI_API_KEY` | One of three | OpenAI API key | - |
-| `ANTHROPIC_API_KEY` | One of three | Anthropic API key | - |
-| `GOOGLE_API_KEY` | One of three | Google API key | - |
+| `OPENAI_API_KEY` | **Yes** | OpenAI API key (required for semantic search) | - |
+| `ANTHROPIC_API_KEY` | For LLM | Anthropic API key (optional, for LLM only) | - |
+| `GOOGLE_API_KEY` | For LLM | Google API key (optional, for LLM only) | - |
 | `LLM_MODEL` | No | Model to use | Auto-detected |
 | `DOCS_ROOT` | No | Documentation directory | `documentation/` |
 | `MAX_BATCH_SIZE` | No | Parallel scout limit | `30` |
@@ -83,6 +83,8 @@ GOOGLE_API_KEY=
 | `DEBUG` | No | Enable debug logging | `false` |
 | `COST_INPUT_<model>` | No | Cost per million input tokens | - |
 | `COST_OUTPUT_<model>` | No | Cost per million output tokens | - |
+
+**Note**: `OPENAI_API_KEY` is always required because semantic search uses OpenAI embeddings. You can use a different provider (Anthropic, Google) for LLM analysis by also setting that provider's key.
 
 ## Cost Tracking Configuration
 

@@ -60,11 +60,12 @@ The validation flow is a pipeline that processes a git commit and produces a PAS
                                │
                                ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│  2.5. Semantic Pre-Filtering (Optional)                         │
+│  2.5. Semantic Pre-Filtering (Required)                         │
 │     • Embed commit message using OpenAI text-embedding-3-small  │
 │     • KNN search against indexed document chunks                │
 │     • Filter docs by similarity threshold and top-K             │
 │     • Pass only relevant docs to Scout analysis                 │
+│     • ERROR if index not built or OPENAI_API_KEY missing        │
 └─────────────────────────────────────────────────────────────────┘
                                │
                                ▼
@@ -134,11 +135,11 @@ Key behaviors:
 - Excludes docs that are already staged (they're being actively modified)
 - Generates a tree view of the folder structure for agent context
 
-### 2.5. Semantic Pre-Filtering (Optional)
+### 2.5. Semantic Pre-Filtering (Required)
 
 **Location**: `src/core/orchestrator.ts`, `src/semantic/`
 
-When a semantic index exists and `OPENAI_API_KEY` is available (via environment variable or `.env` file - see below), doc-check can pre-filter documents by semantic similarity to the commit message:
+doc-check requires semantic pre-filtering to reduce LLM costs and improve relevance. The commit message is compared against indexed documentation using vector similarity:
 
 ```typescript
 const { relevant, scores } = await filterRelevantDocs(
@@ -156,12 +157,11 @@ Key behaviors:
 - **Chunking**: Documents are split by paragraphs for fine-grained matching
 - **Threshold**: Only docs with similarity > threshold (default 0.3) are included
 - **Top-K**: Maximum number of docs to pass to Scouts (default 20)
-- **Fallback**: If index doesn't exist or API key is missing, all docs are analyzed
+- **Mandatory**: Validation fails with ERROR if index doesn't exist or `OPENAI_API_KEY` is missing
 
 Configuration flags:
 - `--similarity-threshold <n>` - Adjust minimum similarity (0-1)
 - `--top-k <n>` - Maximum docs to analyze
-- `--skip-semantic` - Bypass pre-filtering entirely
 
 See [How to Use Semantic Vector Pre-Filtering](../how-to-guides/semantic-vector-pre-filtering.md) for setup details.
 

@@ -79,33 +79,40 @@ try {
 
 **Behavior**: Log error, continue with other operations, return conservative defaults.
 
-### 4. Semantic Index/Embedding Errors (Fail-Open)
+### 4. Semantic Index/Embedding Errors (Fatal)
 
-Semantic pre-filtering may fail due to index or API issues:
+Semantic pre-filtering is mandatory and will fail validation if prerequisites are not met:
 
 ```typescript
-// If semantic search fails, proceed with all docs
-try {
-  const { relevant } = await filterRelevantDocs(commitMessage, docs, db);
-  docsForScouts = relevant;
-} catch (error) {
-  debugLogger.warn('Semantic filter failed, using all docs', error);
-  docsForScouts = docs;  // Fallback to all docs
+// Missing index - return ERROR verdict
+if (!isDatabaseInitialized(dbPath)) {
+  return {
+    verdict: 'ERROR',
+    error: 'Semantic index not found. Run "doc-check index" to build it.',
+  };
+}
+
+// Missing API key - return ERROR verdict
+if (!hasEmbeddingApiKey()) {
+  return {
+    verdict: 'ERROR',
+    error: 'OPENAI_API_KEY environment variable is required for semantic search.',
+  };
 }
 ```
 
 **Examples**:
 - Semantic index doesn't exist
-- Index is corrupt or incompatible
-- OpenAI embedding API failure
-- sqlite-vec extension load failure
+- `OPENAI_API_KEY` environment variable missing
 
-**Behavior**: Log warning, proceed with all documentation files (bypasses pre-filtering).
+**Behavior**: Return ERROR verdict (exit code 2), blocking the commit.
 
 **Operator response**:
-- Rebuild index: `rm -rf .semantic/ && doc-check index`
-- Bypass semantic: `doc-check --skip-semantic`
+- Build index: `doc-check index`
+- Set API key: `export OPENAI_API_KEY=sk-...` or add to `.env`
 - Check OpenAI API key and quota
+
+**Note**: Runtime errors during semantic search (API failures, corrupt index) still follow fail-open behavior to avoid blocking commits due to transient issues.
 
 ### 5. Schema Validation Errors (Retry + Fail-Open)
 

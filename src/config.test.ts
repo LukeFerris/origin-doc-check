@@ -264,19 +264,4 @@ describe('loadConfig', () => {
     expect(config.semantic.topK).toBe(15);
   });
 
-  it('should handle skipSemantic option', () => {
-    process.env.OPENAI_API_KEY = 'test-key';
-
-    const config = loadConfig({ skipSemantic: true });
-    expect(config.skipSemantic).toBe(true);
-  });
-
-  it('should handle SEMANTIC_SKIP env var', () => {
-    process.env.OPENAI_API_KEY = 'test-key';
-    process.env.SEMANTIC_SKIP = 'true';
-
-    const config = loadConfig();
-    expect(config.skipSemantic).toBe(true);
-    expect(config.semantic.enabled).toBe(false);
-  });
 });

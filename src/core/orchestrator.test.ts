@@ -48,7 +48,6 @@ const createMockConfig = (overrides: Partial<Config> = {}): Config => ({
   dryRun: false,
   debug: false,
   semantic: { enabled: true, threshold: 0.3, topK: 20, dbPath: '.semantic/index.db' },
-  skipSemantic: false,
   ...overrides,
 });
 
@@ -83,9 +82,18 @@ describe('runValidation', () => {
       usage: { inputTokens: 80, outputTokens: 15 },
     });
 
-    // Semantic search mocks
-    vi.mocked(isDatabaseInitialized).mockReturnValue(false);
-    vi.mocked(hasEmbeddingApiKey).mockReturnValue(false);
+    // Semantic search mocks - default to enabled (required for validation)
+    vi.mocked(isDatabaseInitialized).mockReturnValue(true);
+    vi.mocked(hasEmbeddingApiKey).mockReturnValue(true);
+    vi.mocked(getEmbeddingDimensions).mockReturnValue(512);
+    vi.mocked(getDefaultDBPath).mockReturnValue('.semantic/index.db');
+
+    const mockDb = { db: {}, close: vi.fn() };
+    vi.mocked(initDatabase).mockReturnValue(mockDb as never);
+    vi.mocked(filterRelevantDocs).mockResolvedValue({
+      relevant: mockDocs,
+      scores: new Map([['docs/guide.md', 0.8], ['docs/api.md', 0.7]]),
+    });
   });
 
   it('should return ERROR when no commit message', async () => {
@@ -238,33 +246,27 @@ describe('runValidation', () => {
       expect(mockDb.close).toHaveBeenCalled();
     });
 
-    it('should skip semantic when skipSemantic is true', async () => {
-      vi.mocked(isDatabaseInitialized).mockReturnValue(true);
-      vi.mocked(hasEmbeddingApiKey).mockReturnValue(true);
-
-      const config = createMockConfig({ skipSemantic: true });
-      await runValidation(config);
-
-      expect(filterRelevantDocs).not.toHaveBeenCalled();
-    });
-
-    it('should skip semantic when DB not initialized', async () => {
+    it('should return ERROR when DB not initialized', async () => {
       vi.mocked(isDatabaseInitialized).mockReturnValue(false);
       vi.mocked(hasEmbeddingApiKey).mockReturnValue(true);
 
       const config = createMockConfig();
-      await runValidation(config);
+      const result = await runValidation(config);
 
+      expect(result.verdict).toBe('ERROR');
+      expect(result.error).toContain('Semantic index not found');
       expect(filterRelevantDocs).not.toHaveBeenCalled();
     });
 
-    it('should skip semantic when no API key', async () => {
+    it('should return ERROR when no API key', async () => {
       vi.mocked(isDatabaseInitialized).mockReturnValue(true);
       vi.mocked(hasEmbeddingApiKey).mockReturnValue(false);
 
       const config = createMockConfig();
-      await runValidation(config);
+      const result = await runValidation(config);
 
+      expect(result.verdict).toBe('ERROR');
+      expect(result.error).toContain('OPENAI_API_KEY');
       expect(filterRelevantDocs).not.toHaveBeenCalled();
     });
   });

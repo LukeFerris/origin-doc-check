@@ -29,7 +29,7 @@ The flow is:
 Commit Message
       │
       ▼
-Semantic Pre-Filter (optional)
+Semantic Pre-Filter (required)
       │
       ├──► Scouts (parallel) ──┐
       │                        │
@@ -38,9 +38,13 @@ Semantic Pre-Filter (optional)
 
 ## Semantic Pre-Filtering
 
-An optional semantic vector search step can pre-filter documentation files before passing them to Scouts. This reduces LLM costs as the documentation base grows by only analyzing docs that are semantically relevant to the commit message.
+Semantic vector search pre-filters documentation files before passing them to Scouts. This reduces LLM costs as the documentation base grows by only analyzing docs that are semantically relevant to the commit message.
 
-When enabled (requires `doc-check index` to build the vector database):
+This step is mandatory and requires:
+1. Building the semantic index: `doc-check index`
+2. `OPENAI_API_KEY` environment variable set
+
+How it works:
 - The commit message is embedded using OpenAI's `text-embedding-3-small` model
 - KNN search finds document chunks with high cosine similarity
 - Only docs passing the similarity threshold (default 0.3) and top-K cutoff (default 20) are sent to Scouts
@@ -49,7 +53,8 @@ When enabled (requires `doc-check index` to build the vector database):
 Configuration options:
 - `--similarity-threshold <n>` - Adjust minimum similarity (0-1)
 - `--top-k <n>` - Maximum docs to analyze
-- `--skip-semantic` - Bypass pre-filtering entirely
+
+**Note**: Validation fails with ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
 See [Semantic Vector Pre-Filtering](../how-to-guides/semantic-vector-pre-filtering.md) for setup details.
 

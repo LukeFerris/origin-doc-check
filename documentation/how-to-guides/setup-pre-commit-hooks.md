@@ -234,9 +234,9 @@ npm run check-staged-coverage
 
 ## Semantic Pre-Filtering with Hooks
 
-doc-check supports semantic vector pre-filtering to reduce LLM costs. When using this feature with hooks:
+doc-check requires semantic vector pre-filtering to reduce LLM costs. You must set up the index before enabling the commit hook.
 
-### Setting Up the Index
+### Setting Up the Index (Required)
 
 Build the semantic index before using hooks:
 
@@ -263,22 +263,14 @@ doc-check index --incremental 2>/dev/null || true
 doc-check --commit-msg-file "$1"
 ```
 
-### Disabling Semantic Search in Hooks
-
-If you don't want to use semantic filtering:
-
-```bash
-# .husky/commit-msg
-doc-check --skip-semantic --commit-msg-file "$1"
-```
-
 ### Configuration Flags for Hooks
 
 | Flag | Purpose | Example |
 |------|---------|---------|
 | `--similarity-threshold` | Tune sensitivity | `0.2` for more docs, `0.5` for fewer |
 | `--top-k` | Limit docs analyzed | `10` for speed, `50` for thoroughness |
-| `--skip-semantic` | Bypass pre-filtering | Use if index unavailable |
+
+**Note**: Semantic pre-filtering is mandatory. Commits will be blocked if the index doesn't exist or `OPENAI_API_KEY` is missing.
 
 ## Example Complete Setup
 

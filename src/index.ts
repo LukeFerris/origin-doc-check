@@ -31,7 +31,6 @@ program
   .option('--commit-msg-file <path>', 'Path to commit message file (from commit-msg hook $1)')
   .option('--similarity-threshold <n>', 'Minimum cosine similarity for semantic search (default: 0.3)', Number.parseFloat)
   .option('--top-k <n>', 'Max docs to return from semantic search (default: 20)', Number.parseInt)
-  .option('--skip-semantic', 'Bypass semantic search, analyze all docs')
   .action(async (options) => {
     // Handle --list-models
     if (options.listModels) {
@@ -76,7 +75,6 @@ program
         commitMsgFile: options.commitMsgFile,
         similarityThreshold: options.similarityThreshold,
         topK: options.topK,
-        skipSemantic: options.skipSemantic,
       });
 
       // Initialize debug logger if enabled

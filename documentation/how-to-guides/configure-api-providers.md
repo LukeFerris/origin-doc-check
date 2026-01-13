@@ -219,12 +219,4 @@ OPENAI_API_KEY=sk-...
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-### Skipping Semantic Search
-
-If you don't want to use OpenAI for embeddings, bypass semantic filtering:
-
-```bash
-doc-check --skip-semantic
-```
-
-This analyzes all documentation files without pre-filtering (original behavior).
+**Note**: Semantic pre-filtering is mandatory. `OPENAI_API_KEY` is always required for embeddings, even when using a different provider for LLM analysis. Validation will fail with ERROR if the semantic index is not built or the API key is missing.

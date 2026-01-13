@@ -50,7 +50,8 @@ const rawConfig = {
 | Debug | `--debug` | `DEBUG` | `false` |
 | Similarity threshold | `--similarity-threshold` | `SEMANTIC_THRESHOLD` | `0.3` |
 | Top-K docs | `--top-k` | `SEMANTIC_TOP_K` | `20` |
-| Skip semantic | `--skip-semantic` | - | `false` |
+
+**Note**: Semantic pre-filtering is mandatory. Validation fails with ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
 **API key handling:**
 - API keys are environment-variable only (not CLI) for security

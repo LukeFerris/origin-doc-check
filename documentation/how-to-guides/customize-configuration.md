@@ -260,10 +260,9 @@ doc-check --similarity-threshold 0.4
 
 # Limit max docs from search (default 20)
 doc-check --top-k 30
-
-# Bypass semantic filtering entirely
-doc-check --skip-semantic
 ```
+
+**Note**: Semantic pre-filtering is mandatory. Validation will fail with ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
 ### Environment Variables
 
@@ -292,8 +291,7 @@ doc-check index --stats
 |----------|--------------|
 | Large doc base (100+ files) | Lower threshold (0.2), higher top-k (50) |
 | Fast commit hooks | Higher threshold (0.4), lower top-k (10) |
-| Thorough CI checks | `--skip-semantic` to check all docs |
-| No OpenAI API key | `--skip-semantic` (required) |
+| Thorough CI checks | Lower threshold (0.1), high top-k (100) |
 
 ## Environment Variable Reference
 

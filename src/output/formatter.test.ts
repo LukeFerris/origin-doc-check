@@ -15,7 +15,6 @@ const createMockConfig = (overrides: Partial<Config> = {}): Config => ({
   dryRun: false,
   debug: false,
   semantic: { enabled: true, threshold: 0.3, topK: 20, dbPath: '.semantic/index.db' },
-  skipSemantic: false,
   ...overrides,
 });
 

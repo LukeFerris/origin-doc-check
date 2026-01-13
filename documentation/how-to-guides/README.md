@@ -28,15 +28,16 @@ Practical, step-by-step guides for common doc-check tasks.
 
 ## Quick Start
 
-1. Get an API key from your preferred provider (OpenAI, Anthropic, or Google)
+1. Get an OpenAI API key (required for semantic search embeddings)
 2. Set the environment variable in one of two ways:
    - Add to a `.env` file in your project root (auto-loaded via `dotenv/config`):
      ```bash
      OPENAI_API_KEY=your-key
      ```
    - Or export directly: `export OPENAI_API_KEY=your-key`
-3. Run `doc-check` in your git repository
+3. Build the semantic index: `doc-check index`
+4. Run `doc-check` in your git repository
 
-Note: doc-check automatically loads `.env` files at startup, so you don't need to manually export environment variables each time.
+**Note**: `OPENAI_API_KEY` is required because semantic search uses OpenAI embeddings. You can optionally use a different provider (Anthropic, Google) for LLM analysis by also setting that provider's key.
 
 For detailed setup instructions, start with the [Configure API Providers](configure-api-providers.md) guide.

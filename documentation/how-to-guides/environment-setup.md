@@ -165,9 +165,9 @@ To force a specific provider, set only that provider's key or use `LLM_MODEL`:
 LLM_MODEL=claude-haiku-4-5
 ```
 
-## Semantic Pre-Filtering Setup (Optional)
+## Semantic Pre-Filtering Setup (Required)
 
-doc-check can use semantic vector search to pre-filter documentation files, reducing LLM costs by only analyzing docs relevant to your commit message.
+doc-check uses semantic vector search to pre-filter documentation files, reducing LLM costs by only analyzing docs relevant to your commit message. This is mandatory for validation.
 
 ### Dependencies
 
@@ -199,7 +199,8 @@ doc-check index --incremental
 |----------|----------|---------|-------------|
 | `SEMANTIC_THRESHOLD` | `--similarity-threshold` | `0.3` | Minimum cosine similarity (0-1) |
 | `SEMANTIC_TOP_K` | `--top-k` | `20` | Maximum docs to analyze |
-| - | `--skip-semantic` | - | Bypass pre-filtering |
+
+**Note**: Validation will fail with ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
 See [Semantic Vector Pre-Filtering](semantic-vector-pre-filtering.md) for detailed setup instructions.
 

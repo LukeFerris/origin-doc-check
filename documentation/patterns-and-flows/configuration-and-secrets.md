@@ -4,7 +4,9 @@ This document describes how doc-check handles configuration and secrets, includi
 
 ## Overview
 
-doc-check requires API credentials to communicate with LLM providers. This pattern ensures:
+doc-check requires API credentials to communicate with LLM providers. Additionally, `OPENAI_API_KEY` is **always required** for semantic search embeddings, even when using a different provider for LLM analysis.
+
+This pattern ensures:
 
 1. Secrets are never committed to version control
 2. Configuration is flexible across environments
@@ -119,7 +121,7 @@ export OPENAI_API_KEY=$(team-secret-manager get openai-key)
 
 ## API Key Selection
 
-doc-check auto-detects the provider based on available keys:
+`OPENAI_API_KEY` is **always required** because semantic search uses OpenAI embeddings. For LLM analysis, doc-check auto-detects the provider based on available keys:
 
 ```typescript
 function getDefaultModel(): string {
@@ -131,9 +133,11 @@ function getDefaultModel(): string {
 ```
 
 This means:
-- Only one API key is required
-- No configuration needed for basic usage
+- `OPENAI_API_KEY` is always required (for semantic embeddings)
+- Additional provider keys (Anthropic, Google) are optional for LLM analysis
 - Explicit model selection overrides auto-detection
+
+**Note**: Validation fails with ERROR if `OPENAI_API_KEY` is missing or the semantic index is not built. See [Semantic Vector Pre-Filtering](../how-to-guides/semantic-vector-pre-filtering.md) for setup details.
 
 ## Validation
 
