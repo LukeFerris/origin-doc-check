@@ -16,13 +16,11 @@ export default defineConfig({
         'src/**/*.d.ts',
         'src/index.ts', // CLI entry point
       ],
-      // Initial thresholds - increase as test coverage improves
-      // Target: statements: 75, branches: 60, functions: 75, lines: 75
       thresholds: {
-        statements: 10,
-        branches: 5,
-        functions: 20,
-        lines: 10,
+        statements: 95,
+        branches: 95,
+        functions: 95,
+        lines: 95,
       },
     },
   },

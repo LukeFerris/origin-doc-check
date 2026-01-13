@@ -23,8 +23,10 @@ Before doc-check runs, lint-staged performs pre-commit validation on staged Type
 ```
 
 Coverage thresholds are defined in `vitest.config.ts`:
-- **Initial thresholds**: statements 10%, branches 5%, functions 20%, lines 10%
-- **Target thresholds**: statements 75%, branches 60%, functions 75%, lines 75%
+- **Statements**: 95%
+- **Branches**: 95%
+- **Functions**: 95%
+- **Lines**: 95%
 
 If any step fails, the commit is blocked before doc-check runs.
 

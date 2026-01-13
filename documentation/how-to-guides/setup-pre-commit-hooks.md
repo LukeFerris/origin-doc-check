@@ -182,14 +182,12 @@ The following devDependencies support testing:
 
 Coverage thresholds are defined in `vitest.config.ts` and `scripts/check-staged-coverage.mjs`:
 
-| Metric | Initial Threshold | Target |
-|--------|------------------|--------|
-| Statements | 10% | 75% |
-| Branches | 5% | 60% |
-| Functions | 20% | 75% |
-| Lines | 10% | 75% |
-
-Increase thresholds as more tests are added to the codebase.
+| Metric | Threshold |
+|--------|-----------|
+| Statements | 95% |
+| Branches | 95% |
+| Functions | 95% |
+| Lines | 95% |
 
 ### Running Tests Locally
 
