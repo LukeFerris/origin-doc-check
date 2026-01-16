@@ -302,7 +302,7 @@ doc-check index --stats
 | `MAX_BATCH_SIZE` | Parallel scout limit | `30` |
 | `OUTPUT_FORMAT` | Output format (text/json) | `text` |
 | `TIMEOUT_MS` | Request timeout | `120000` |
-| `VERBOSE` | Enable verbose output | `false` |
+| `VERBOSE` | Enable verbose output (includes per-document similarity scores) | `false` |
 | `DEBUG` | Enable debug logging | `false` |
 | `OPENAI_API_KEY` | OpenAI API key | - |
 | `ANTHROPIC_API_KEY` | Anthropic API key | - |

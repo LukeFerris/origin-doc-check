@@ -70,6 +70,8 @@ This reduces the number of Scout LLM calls, saving tokens and cost.
 
 **Note**: Semantic pre-filtering is mandatory. Validation will fail with ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
+**Verbose diagnostics**: Use `--verbose` to see per-document similarity scores with ✓/✗ markers indicating which docs were deemed relevant vs filtered out.
+
 ### Factory Receives All Docs
 
 The Factory agent always receives all documentation files (as summaries), regardless of semantic filtering. This ensures it has complete context for proposing new documentation.

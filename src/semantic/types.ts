@@ -11,6 +11,15 @@ export interface SemanticConfig {
 }
 
 /**
+ * Individual document score from semantic search
+ */
+export interface DocScore {
+  path: string;
+  score: number;
+  relevant: boolean;
+}
+
+/**
  * Statistics for semantic search operations
  */
 export interface SemanticStats {
@@ -19,6 +28,8 @@ export interface SemanticStats {
   totalDocs: number;
   filteredDocs: number;
   avgSimilarity: number;
+  /** All document scores for logging (sorted by score descending) */
+  docScores?: DocScore[];
 }
 
 /**

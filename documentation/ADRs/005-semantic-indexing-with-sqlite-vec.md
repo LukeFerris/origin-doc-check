@@ -111,6 +111,8 @@ doc-check --similarity-threshold 0.3 --top-k 20
 
 **Note**: Semantic pre-filtering is mandatory. Validation fails with ERROR if the index is not built or `OPENAI_API_KEY` is missing.
 
+**Verbose diagnostics**: Use `--verbose` to see per-document similarity scores with ✓/✗ markers indicating which documents were deemed relevant vs filtered out.
+
 ## Consequences
 
 ### Positive

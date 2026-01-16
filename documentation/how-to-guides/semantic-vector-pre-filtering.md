@@ -134,6 +134,30 @@ The output format shows:
 - `12/49` - 12 docs passed the filter out of 49 total
 - `avg similarity: 0.421` - Average similarity score of matching docs
 
+### Per-Document Similarity Scores
+
+In verbose mode, doc-check also displays individual similarity scores for all documents checked. This helps you understand why specific documents were included or excluded:
+
+```
+─── Semantic Similarity Scores ─────────────────────────────────
+  ✓ 0.523 how-to-guides/semantic-vector-pre-filtering.md
+  ✓ 0.487 patterns-and-flows/validation-flow.md
+  ✓ 0.445 ADRs/005-semantic-indexing-with-sqlite-vec.md
+  ✓ 0.412 how-to-guides/troubleshooting.md
+  ✗ 0.289 how-to-guides/environment-setup.md
+  ✗ 0.245 reference/cli-reference.md
+  ✗ 0.198 how-to-guides/customize-configuration.md
+```
+
+- `✓` indicates the document was marked as **relevant** (above threshold) and sent to Scout analysis
+- `✗` indicates the document was **filtered out** (below threshold)
+- Scores are sorted by similarity in descending order
+
+This diagnostic output is useful for:
+- **Tuning thresholds**: See which docs are near the cutoff
+- **Debugging misses**: Identify relevant docs that were unexpectedly filtered
+- **Understanding relevance**: See how the commit message relates to different docs
+
 ## Troubleshooting
 
 ### "Semantic index not found"

@@ -193,6 +193,7 @@ This shows:
 - Timing information
 - Token usage (input/output tokens per agent)
 - Cost breakdown (if configured)
+- Per-document similarity scores from semantic pre-filtering (✓ for relevant, ✗ for filtered out)
 
 ### Understanding Token and Cost Output
 

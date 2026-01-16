@@ -93,6 +93,7 @@ describe('runValidation', () => {
     vi.mocked(filterRelevantDocs).mockResolvedValue({
       relevant: mockDocs,
       scores: new Map([['docs/guide.md', 0.8], ['docs/api.md', 0.7]]),
+      allScores: new Map([['docs/guide.md', 0.8], ['docs/api.md', 0.7]]),
     });
   });
 
@@ -235,6 +236,7 @@ describe('runValidation', () => {
       vi.mocked(filterRelevantDocs).mockResolvedValue({
         relevant: [mockDocs[0]],
         scores: new Map([['docs/guide.md', 0.8]]),
+        allScores: new Map([['docs/guide.md', 0.8], ['docs/api.md', 0.5]]),
       });
 
       const config = createMockConfig();

@@ -72,7 +72,7 @@ describe('Search', () => {
         tokenCount: 5,
       });
 
-      const results = await searchDocuments('API query', semanticDb, { threshold: 0 });
+      const { results } = await searchDocuments('API query', semanticDb, { threshold: 0 });
 
       expect(results.length).toBeGreaterThan(0);
       // First result should be api.md (most similar)
@@ -101,7 +101,7 @@ describe('Search', () => {
         tokenCount: 5,
       });
 
-      const results = await searchDocuments('query', semanticDb, { threshold: 0.9 });
+      const { results } = await searchDocuments('query', semanticDb, { threshold: 0.9 });
 
       expect(results).toHaveLength(0);
 
@@ -124,7 +124,7 @@ describe('Search', () => {
         tokenCount: 5,
       });
 
-      const results = await searchDocuments('query', semanticDb, { topK: 3, threshold: 0 });
+      const { results } = await searchDocuments('query', semanticDb, { topK: 3, threshold: 0 });
 
       expect(results.length).toBeLessThanOrEqual(3);
 
@@ -149,7 +149,7 @@ describe('Search', () => {
         tokenCount: 5,
       });
 
-      const results = await searchDocuments('query', semanticDb, { threshold: 0 });
+      const { results } = await searchDocuments('query', semanticDb, { threshold: 0 });
 
       // Should aggregate into single doc result
       const testDocResults = results.filter(r => r.docPath === 'docs/test.md');

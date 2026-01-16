@@ -212,7 +212,7 @@ COST_OUTPUT_gpt_5_mini=0.60
 
 When cost configuration is present:
 - Debug logs show per-agent costs (scout, factory, judge) and total
-- Verbose CLI output (`--verbose`) displays cost breakdown
+- Verbose CLI output (`--verbose`) displays cost breakdown and per-document similarity scores (✓ for relevant, ✗ for filtered out)
 
 When not configured:
 - Token counts are still displayed (always available from API)

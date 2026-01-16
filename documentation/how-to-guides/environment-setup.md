@@ -202,6 +202,8 @@ doc-check index --incremental
 
 **Note**: Validation will fail with ERROR if the semantic index is not built or `OPENAI_API_KEY` is missing.
 
+**Tip**: Use `--verbose` to see per-document similarity scores with ✓/✗ markers showing which docs were deemed relevant vs filtered out.
+
 See [Semantic Vector Pre-Filtering](semantic-vector-pre-filtering.md) for detailed setup instructions.
 
 ## Next Steps

@@ -79,7 +79,7 @@ GOOGLE_API_KEY=
 | `MAX_BATCH_SIZE` | No | Parallel scout limit | `30` |
 | `OUTPUT_FORMAT` | No | Output format | `text` |
 | `TIMEOUT_MS` | No | Request timeout (ms) | `120000` |
-| `VERBOSE` | No | Enable verbose output | `false` |
+| `VERBOSE` | No | Enable verbose output (includes per-document similarity scores) | `false` |
 | `DEBUG` | No | Enable debug logging | `false` |
 | `COST_INPUT_<model>` | No | Cost per million input tokens | - |
 | `COST_OUTPUT_<model>` | No | Cost per million output tokens | - |

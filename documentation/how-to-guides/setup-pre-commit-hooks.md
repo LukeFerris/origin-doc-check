@@ -272,6 +272,8 @@ doc-check --commit-msg-file "$1"
 
 **Note**: Semantic pre-filtering is mandatory. Commits will be blocked if the index doesn't exist or `OPENAI_API_KEY` is missing.
 
+**Tip**: Use `--verbose` to see per-document similarity scores with ✓/✗ markers showing which docs were deemed relevant vs filtered out.
+
 ## Example Complete Setup
 
 `.husky/commit-msg`:

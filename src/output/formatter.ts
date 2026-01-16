@@ -113,7 +113,7 @@ function formatText(result: ValidationResult, config: Config): string {
   lines.push('');
   lines.push('═══════════════════════════════════════════════════════════════');
 
-  // Verbose output: timing, tokens, and costs
+  // Verbose output: timing, tokens, costs, and semantic scores
   if (config.verbose) {
     lines.push('');
     lines.push(`Timing: scout=${result.stats.scoutDurationMs}ms, factory=${result.stats.factoryDurationMs}ms, judge=${result.stats.judgeDurationMs}ms, total=${result.stats.totalDurationMs}ms`);
@@ -130,6 +130,16 @@ function formatText(result: ValidationResult, config: Config): string {
     } else {
       const normalizedModel = config.model.replaceAll('-', '_');
       lines.push(`Cost: not configured (add COST_INPUT_${normalizedModel} and COST_OUTPUT_${normalizedModel} to .env)`);
+    }
+
+    // Semantic similarity scores for all documents
+    if (result.stats.semanticStats?.docScores && result.stats.semanticStats.docScores.length > 0) {
+      lines.push('');
+      lines.push('─── Semantic Similarity Scores ─────────────────────────────────');
+      for (const doc of result.stats.semanticStats.docScores) {
+        const indicator = doc.relevant ? '✓' : '✗';
+        lines.push(`  ${indicator} ${doc.score.toFixed(3)} ${doc.path}`);
+      }
     }
   }
 

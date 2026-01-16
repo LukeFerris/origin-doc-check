@@ -6,7 +6,7 @@ import { runJudge } from '../agents/judge.js';
 import { debugLogger } from '../debug/logger.js';
 import type { Config, CostConfig } from '../config.js';
 import { getCostConfig } from '../config.js';
-import type { ValidationResult, TokenUsage, SemanticStats, DocFile } from '../types.js';
+import type { ValidationResult, TokenUsage, SemanticStats, DocFile, DocScore } from '../types.js';
 import { isDatabaseInitialized, initDatabase, getDefaultDBPath } from '../semantic/db.js';
 import { filterRelevantDocs } from '../semantic/search.js';
 import { hasEmbeddingApiKey, getEmbeddingDimensions } from '../semantic/embeddings.js';
@@ -150,7 +150,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
     const db = initDatabase({ dbPath, dimensions: getEmbeddingDimensions() });
 
     try {
-      const { relevant, scores } = await filterRelevantDocs(
+      const { relevant, scores, allScores } = await filterRelevantDocs(
         commitMessage,
         docsToAnalyze,
         db,
@@ -163,6 +163,16 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
       docsForScouts = relevant;
 
       const scoreValues = [...scores.values()];
+
+      // Build docScores array from allScores, sorted by score descending
+      const docScores: DocScore[] = Array.from(allScores.entries())
+        .map(([path, score]) => ({
+          path,
+          score,
+          relevant: scores.has(path),
+        }))
+        .sort((a, b) => b.score - a.score);
+
       semanticStats = {
         enabled: true,
         queryTimeMs: Date.now() - semanticStart,
@@ -171,6 +181,7 @@ export async function runValidation(config: Config): Promise<ValidationResult> {
         avgSimilarity: scoreValues.length > 0
           ? scoreValues.reduce((a, b) => a + b, 0) / scoreValues.length
           : 0,
+        docScores,
       };
 
       debugLogger.event('Semantic search completed', {

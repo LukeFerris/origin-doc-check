@@ -80,6 +80,15 @@ export interface StagedFile {
 }
 
 /**
+ * Individual document score from semantic search
+ */
+export interface DocScore {
+  path: string;
+  score: number;
+  relevant: boolean;
+}
+
+/**
  * Semantic search statistics
  */
 export interface SemanticStats {
@@ -88,6 +97,8 @@ export interface SemanticStats {
   totalDocs: number;
   filteredDocs: number;
   avgSimilarity: number;
+  /** All document scores for logging (sorted by score descending) */
+  docScores?: DocScore[];
 }
 
 /**

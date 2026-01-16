@@ -43,6 +43,7 @@ Semantic pre-filtering (via `doc-check index`) reduces the input set for Scouts 
 - **Reduced batch count**: If semantic search filters 100 docs to 15 relevant ones, only 1 batch runs instead of 4
 - **Faster total time**: Fewer docs means fewer LLM calls, even with the embedding overhead
 - **Tuning trade-offs**: Lower `--similarity-threshold` includes more docs (more batches), higher threshold reduces docs (fewer batches)
+- **Verbose diagnostics**: Use `--verbose` to see per-document similarity scores with ✓/✗ markers showing which docs were deemed relevant vs filtered out
 
 The Factory always receives all docs regardless of semantic filtering, ensuring complete context for new doc proposals.
 

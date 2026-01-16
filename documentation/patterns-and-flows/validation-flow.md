@@ -163,6 +163,8 @@ Configuration flags:
 - `--similarity-threshold <n>` - Adjust minimum similarity (0-1)
 - `--top-k <n>` - Maximum docs to analyze
 
+**Verbose diagnostics**: With `--verbose`, doc-check displays per-document similarity scores showing which documents were marked as relevant (✓) vs filtered out (✗). This helps diagnose why specific documents were or weren't analyzed.
+
 See [How to Use Semantic Vector Pre-Filtering](../how-to-guides/semantic-vector-pre-filtering.md) for setup details.
 
 ### 3. Parallel Analysis

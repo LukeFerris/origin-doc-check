@@ -8,6 +8,13 @@ const DEFAULT_TOP_K = 20;
 const DEFAULT_THRESHOLD = 0.3;
 const DEFAULT_MAX_CHUNKS_PER_DOC = 3;
 
+export interface SearchDocumentsResult {
+  /** Results above threshold, sorted and limited to topK */
+  results: SearchResult[];
+  /** All document scores (including below threshold) for logging */
+  allScores: Map<string, number>;
+}
+
 /**
  * Search for documents relevant to a query (commit message)
  * Returns ranked list of documents with similarity scores
@@ -16,7 +23,7 @@ export async function searchDocuments(
   query: string,
   semanticDb: SemanticDB,
   options: SearchOptions = {}
-): Promise<SearchResult[]> {
+): Promise<SearchDocumentsResult> {
   const topK = options.topK ?? DEFAULT_TOP_K;
   const threshold = options.threshold ?? DEFAULT_THRESHOLD;
   const maxChunksPerDoc = options.maxChunksPerDoc ?? DEFAULT_MAX_CHUNKS_PER_DOC;
@@ -29,7 +36,7 @@ export async function searchDocuments(
   const chunkLimit = topK * maxChunksPerDoc * 2;
   const results = searchSimilarChunks(semanticDb.db, queryEmbedding, chunkLimit);
 
-  // Aggregate results by document
+  // Aggregate results by document - track ALL scores
   const docScores = new Map<string, {
     bestScore: number;
     matchCount: number;
@@ -39,11 +46,6 @@ export async function searchDocuments(
   for (const result of results) {
     // Convert distance to similarity (cosine distance is 1 - similarity)
     const similarity = 1 - result.distance;
-
-    // Skip if below threshold
-    if (similarity < threshold) {
-      continue;
-    }
 
     const chunkInfo = getChunkWithDocument(semanticDb.db, result.chunk_id);
     if (!chunkInfo) continue;
@@ -65,8 +67,15 @@ export async function searchDocuments(
     }
   }
 
-  // Convert to array and sort by best score
+  // Build allScores map with all document scores
+  const allScores = new Map<string, number>();
+  for (const [path, data] of docScores) {
+    allScores.set(path, data.bestScore);
+  }
+
+  // Convert to array, filter by threshold, sort by best score, and limit
   const searchResults: SearchResult[] = Array.from(docScores.entries())
+    .filter(([, data]) => data.bestScore >= threshold)
     .map(([docPath, data]) => ({
       docPath,
       score: data.bestScore,
@@ -76,20 +85,20 @@ export async function searchDocuments(
     .sort((a, b) => b.score - a.score)
     .slice(0, topK);
 
-  return searchResults;
+  return { results: searchResults, allScores };
 }
 
 /**
  * Filter DocFile array to only include semantically relevant docs
- * Returns filtered docs and their similarity scores
+ * Returns filtered docs, their similarity scores, and all document scores for logging
  */
 export async function filterRelevantDocs(
   query: string,
   docs: DocFile[],
   semanticDb: SemanticDB,
   options: SearchOptions = {}
-): Promise<{ relevant: DocFile[]; scores: Map<string, number> }> {
-  const searchResults = await searchDocuments(query, semanticDb, options);
+): Promise<{ relevant: DocFile[]; scores: Map<string, number>; allScores: Map<string, number> }> {
+  const { results: searchResults, allScores } = await searchDocuments(query, semanticDb, options);
 
   // Create a set of relevant paths
   const relevantPaths = new Set(searchResults.map(r => r.docPath));
@@ -98,7 +107,7 @@ export async function filterRelevantDocs(
   // Filter docs to only include relevant ones
   const relevant = docs.filter(doc => relevantPaths.has(doc.relativePath));
 
-  return { relevant, scores };
+  return { relevant, scores, allScores };
 }
 
 /**
