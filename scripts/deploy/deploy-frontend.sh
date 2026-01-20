@@ -2,16 +2,16 @@
 set -euo pipefail
 
 # doc-check Frontend Deployment Script
-# Deploys React app to S3 + CloudFront
+# Builds and deploys React app to S3 + CloudFront (using Terraform outputs)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 FRONTEND_DIR="$ROOT_DIR/web"
+TERRAFORM_DIR="$ROOT_DIR/backend/infrastructure/terraform"
 
 # Default values
 ENVIRONMENT="${ENVIRONMENT:-dev}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
-STACK_NAME="doc-check-frontend-${ENVIRONMENT}"
 API_URL="${API_URL:-}"
 
 # Colors for output
@@ -51,6 +51,11 @@ check_dependencies() {
         exit 1
     fi
 
+    if ! command -v terraform &> /dev/null; then
+        log_error "Terraform is not installed. Please install it first."
+        exit 1
+    fi
+
     # Verify AWS credentials
     if ! aws sts get-caller-identity &> /dev/null; then
         log_error "AWS credentials not configured. Run 'aws configure' first."
@@ -60,25 +65,46 @@ check_dependencies() {
     log_info "All dependencies satisfied."
 }
 
-# Get backend API URL if not provided
-get_api_url() {
-    if [[ -z "$API_URL" ]]; then
-        log_info "Fetching API URL from backend stack..."
-        BACKEND_STACK="doc-check-backend-${ENVIRONMENT}"
+# Get Terraform outputs
+get_terraform_outputs() {
+    log_info "Fetching Terraform outputs..."
 
-        API_URL=$(aws cloudformation describe-stacks \
-            --stack-name "$BACKEND_STACK" \
-            --region "$AWS_REGION" \
-            --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" \
-            --output text 2>/dev/null) || {
-            log_warn "Could not fetch API URL from backend stack. Using default."
+    cd "$TERRAFORM_DIR"
+
+    # Check if Terraform state exists
+    if ! terraform state list &> /dev/null; then
+        log_error "Terraform state not found. Run deploy-backend.sh first."
+        exit 1
+    fi
+
+    if [[ -z "$API_URL" ]]; then
+        API_URL=$(terraform output -raw api_endpoint 2>/dev/null) || {
+            log_warn "Could not fetch API URL from Terraform. Using default."
             API_URL=""
         }
     fi
 
+    BUCKET_NAME=$(terraform output -raw website_bucket_name 2>/dev/null) || {
+        log_error "Could not fetch S3 bucket name from Terraform outputs."
+        exit 1
+    }
+
+    DISTRIBUTION_ID=$(terraform output -raw cloudfront_distribution_id 2>/dev/null) || {
+        log_error "Could not fetch CloudFront distribution ID from Terraform outputs."
+        exit 1
+    }
+
+    WEBSITE_URL=$(terraform output -raw website_url 2>/dev/null) || {
+        log_warn "Could not fetch website URL from Terraform outputs."
+        WEBSITE_URL="N/A"
+    }
+
     if [[ -n "$API_URL" ]]; then
         log_info "Using API URL: ${API_URL}"
     fi
+
+    log_info "S3 Bucket: ${BUCKET_NAME}"
+    log_info "CloudFront Distribution: ${DISTRIBUTION_ID}"
 }
 
 # Build frontend
@@ -101,71 +127,13 @@ build_frontend() {
     log_info "Frontend built successfully."
 }
 
-# Deploy CloudFormation stack
-deploy_stack() {
-    log_info "Deploying CloudFormation stack: ${STACK_NAME}..."
-
-    cd "$ROOT_DIR/backend"
-
-    # Check if stack exists
-    if aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$AWS_REGION" &> /dev/null; then
-        log_info "Updating existing stack..."
-        aws cloudformation update-stack \
-            --stack-name "$STACK_NAME" \
-            --template-body "file://infrastructure/frontend-template.yaml" \
-            --parameters "ParameterKey=Environment,ParameterValue=${ENVIRONMENT}" \
-            --region "$AWS_REGION" 2>/dev/null || {
-                if [[ $? -eq 255 ]]; then
-                    log_warn "No updates to perform on stack."
-                else
-                    log_error "Failed to update stack."
-                    exit 1
-                fi
-            }
-    else
-        log_info "Creating new stack..."
-        aws cloudformation create-stack \
-            --stack-name "$STACK_NAME" \
-            --template-body "file://infrastructure/frontend-template.yaml" \
-            --parameters "ParameterKey=Environment,ParameterValue=${ENVIRONMENT}" \
-            --region "$AWS_REGION"
-    fi
-
-    log_info "Waiting for stack operation to complete..."
-    aws cloudformation wait stack-create-complete --stack-name "$STACK_NAME" --region "$AWS_REGION" 2>/dev/null || \
-    aws cloudformation wait stack-update-complete --stack-name "$STACK_NAME" --region "$AWS_REGION" 2>/dev/null || true
-
-    log_info "Stack deployment completed."
-}
-
-# Get stack outputs
-get_stack_outputs() {
-    BUCKET_NAME=$(aws cloudformation describe-stacks \
-        --stack-name "$STACK_NAME" \
-        --region "$AWS_REGION" \
-        --query "Stacks[0].Outputs[?OutputKey=='WebsiteBucketName'].OutputValue" \
-        --output text)
-
-    DISTRIBUTION_ID=$(aws cloudformation describe-stacks \
-        --stack-name "$STACK_NAME" \
-        --region "$AWS_REGION" \
-        --query "Stacks[0].Outputs[?OutputKey=='CloudFrontDistributionId'].OutputValue" \
-        --output text)
-
-    WEBSITE_URL=$(aws cloudformation describe-stacks \
-        --stack-name "$STACK_NAME" \
-        --region "$AWS_REGION" \
-        --query "Stacks[0].Outputs[?OutputKey=='WebsiteURL'].OutputValue" \
-        --output text)
-}
-
 # Upload files to S3
 upload_to_s3() {
     log_info "Uploading files to S3 bucket: ${BUCKET_NAME}..."
 
     cd "$FRONTEND_DIR"
 
-    # Sync dist folder to S3
+    # Sync dist folder to S3 (assets with long cache)
     aws s3 sync dist/ "s3://${BUCKET_NAME}/" \
         --delete \
         --region "$AWS_REGION" \
@@ -179,11 +147,13 @@ upload_to_s3() {
         --cache-control "no-cache, no-store, must-revalidate"
 
     # Upload JSON files with short cache
-    aws s3 sync dist/ "s3://${BUCKET_NAME}/" \
-        --region "$AWS_REGION" \
-        --cache-control "public, max-age=300" \
-        --exclude "*" \
-        --include "*.json"
+    if compgen -G "dist/*.json" > /dev/null; then
+        aws s3 sync dist/ "s3://${BUCKET_NAME}/" \
+            --region "$AWS_REGION" \
+            --cache-control "public, max-age=300" \
+            --exclude "*" \
+            --include "*.json"
+    fi
 
     log_info "Files uploaded successfully."
 }
@@ -194,8 +164,7 @@ invalidate_cache() {
 
     aws cloudfront create-invalidation \
         --distribution-id "$DISTRIBUTION_ID" \
-        --paths "/*" \
-        --region "$AWS_REGION" > /dev/null
+        --paths "/*" > /dev/null
 
     log_info "Cache invalidation initiated."
 }
@@ -227,10 +196,8 @@ main() {
     echo ""
 
     check_dependencies
-    get_api_url
+    get_terraform_outputs
     build_frontend
-    deploy_stack
-    get_stack_outputs
     upload_to_s3
     invalidate_cache
     print_results
@@ -241,7 +208,6 @@ while [[ $# -gt 0 ]]; do
     case $1 in
         -e|--environment)
             ENVIRONMENT="$2"
-            STACK_NAME="doc-check-frontend-${ENVIRONMENT}"
             shift 2
             ;;
         -r|--region)
@@ -258,8 +224,13 @@ while [[ $# -gt 0 ]]; do
             echo "Options:"
             echo "  -e, --environment  Deployment environment (dev, staging, prod) [default: dev]"
             echo "  -r, --region       AWS region [default: us-east-1]"
-            echo "  -a, --api-url      Backend API URL (auto-detected if not provided)"
+            echo "  -a, --api-url      Backend API URL (auto-detected from Terraform if not provided)"
             echo "  -h, --help         Show this help message"
+            echo ""
+            echo "Prerequisites:"
+            echo "  - Run deploy-backend.sh first to create infrastructure"
+            echo "  - AWS credentials configured"
+            echo "  - Node.js and npm installed"
             exit 0
             ;;
         *)

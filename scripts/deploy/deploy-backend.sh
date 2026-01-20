@@ -2,16 +2,18 @@
 set -euo pipefail
 
 # doc-check Backend Deployment Script
-# Deploys Lambda functions and API infrastructure to AWS
+# Deploys Lambda functions and API infrastructure using Terraform
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BACKEND_DIR="$ROOT_DIR/backend"
+TERRAFORM_DIR="$BACKEND_DIR/infrastructure/terraform"
 
 # Default values
 ENVIRONMENT="${ENVIRONMENT:-dev}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
-STACK_NAME="doc-check-backend-${ENVIRONMENT}"
+AUTO_APPROVE="${AUTO_APPROVE:-false}"
+PLAN_ONLY="${PLAN_ONLY:-false}"
 
 # Colors for output
 RED='\033[0;31m'
@@ -35,6 +37,15 @@ log_error() {
 check_dependencies() {
     log_info "Checking dependencies..."
 
+    if ! command -v terraform &> /dev/null; then
+        log_error "Terraform is not installed. Please install it first."
+        log_error "Visit: https://developer.hashicorp.com/terraform/install"
+        exit 1
+    fi
+
+    TERRAFORM_VERSION=$(terraform version -json | jq -r '.terraform_version')
+    log_info "Terraform version: ${TERRAFORM_VERSION}"
+
     if ! command -v aws &> /dev/null; then
         log_error "AWS CLI is not installed. Please install it first."
         exit 1
@@ -47,6 +58,11 @@ check_dependencies() {
 
     if ! command -v npm &> /dev/null; then
         log_error "npm is not installed. Please install it first."
+        exit 1
+    fi
+
+    if ! command -v jq &> /dev/null; then
+        log_error "jq is not installed. Please install it first."
         exit 1
     fi
 
@@ -71,118 +87,83 @@ build_lambdas() {
     # Build TypeScript to JavaScript bundles
     npm run build
 
+    # Create dist/packages directory
+    mkdir -p dist/packages
+
     log_info "Lambda functions built successfully."
 }
 
-# Package Lambda functions
-package_lambdas() {
-    log_info "Packaging Lambda functions..."
+# Initialize Terraform
+init_terraform() {
+    log_info "Initializing Terraform..."
 
-    cd "$BACKEND_DIR"
+    cd "$TERRAFORM_DIR"
 
-    # Create dist directory if it doesn't exist
-    mkdir -p dist/packages
+    terraform init -upgrade
 
-    # Package each handler
-    for handler in signup signin me; do
-        log_info "Packaging ${handler}..."
-        cd dist
-        zip -j "packages/${handler}.zip" "${handler}.js" 2>/dev/null || \
-            zip -j "packages/${handler}.zip" "handlers/${handler}.js"
-        cd ..
-    done
-
-    log_info "Lambda functions packaged successfully."
+    log_info "Terraform initialized successfully."
 }
 
-# Deploy CloudFormation stack
-deploy_stack() {
-    log_info "Deploying CloudFormation stack: ${STACK_NAME}..."
+# Plan Terraform changes
+plan_terraform() {
+    log_info "Planning Terraform changes..."
 
-    cd "$BACKEND_DIR"
+    cd "$TERRAFORM_DIR"
 
-    # Check if stack exists
-    if aws cloudformation describe-stacks --stack-name "$STACK_NAME" --region "$AWS_REGION" &> /dev/null; then
-        log_info "Updating existing stack..."
-        aws cloudformation update-stack \
-            --stack-name "$STACK_NAME" \
-            --template-body "file://infrastructure/template.yaml" \
-            --parameters "ParameterKey=Environment,ParameterValue=${ENVIRONMENT}" \
-            --capabilities CAPABILITY_NAMED_IAM \
-            --region "$AWS_REGION" 2>/dev/null || {
-                if [[ $? -eq 255 ]]; then
-                    log_warn "No updates to perform on stack."
-                else
-                    log_error "Failed to update stack."
-                    exit 1
-                fi
-            }
-    else
-        log_info "Creating new stack..."
-        aws cloudformation create-stack \
-            --stack-name "$STACK_NAME" \
-            --template-body "file://infrastructure/template.yaml" \
-            --parameters "ParameterKey=Environment,ParameterValue=${ENVIRONMENT}" \
-            --capabilities CAPABILITY_NAMED_IAM \
-            --region "$AWS_REGION"
+    # Check if tfvars file exists
+    TFVARS_FILE=""
+    if [[ -f "terraform.tfvars" ]]; then
+        TFVARS_FILE="-var-file=terraform.tfvars"
+    elif [[ -f "${ENVIRONMENT}.tfvars" ]]; then
+        TFVARS_FILE="-var-file=${ENVIRONMENT}.tfvars"
     fi
 
-    log_info "Waiting for stack operation to complete..."
-    aws cloudformation wait stack-create-complete --stack-name "$STACK_NAME" --region "$AWS_REGION" 2>/dev/null || \
-    aws cloudformation wait stack-update-complete --stack-name "$STACK_NAME" --region "$AWS_REGION" 2>/dev/null || true
+    terraform plan \
+        -var="environment=${ENVIRONMENT}" \
+        -var="aws_region=${AWS_REGION}" \
+        ${TFVARS_FILE} \
+        -out=tfplan
 
-    log_info "Stack deployment completed."
+    log_info "Terraform plan completed."
 }
 
-# Update Lambda function code
-update_lambda_code() {
-    log_info "Updating Lambda function code..."
+# Apply Terraform changes
+apply_terraform() {
+    log_info "Applying Terraform changes..."
 
-    cd "$BACKEND_DIR"
+    cd "$TERRAFORM_DIR"
 
-    for handler in signup signin me; do
-        FUNCTION_NAME="doc-check-${handler}-${ENVIRONMENT}"
-        log_info "Updating ${FUNCTION_NAME}..."
+    if [[ "$AUTO_APPROVE" == "true" ]]; then
+        terraform apply -auto-approve tfplan
+    else
+        terraform apply tfplan
+    fi
 
-        aws lambda update-function-code \
-            --function-name "$FUNCTION_NAME" \
-            --zip-file "fileb://dist/packages/${handler}.zip" \
-            --region "$AWS_REGION" > /dev/null
-    done
-
-    log_info "Lambda function code updated successfully."
+    log_info "Terraform apply completed."
 }
 
-# Get stack outputs
+# Get Terraform outputs
 get_outputs() {
-    log_info "Getting stack outputs..."
+    log_info "Getting Terraform outputs..."
 
-    API_ENDPOINT=$(aws cloudformation describe-stacks \
-        --stack-name "$STACK_NAME" \
-        --region "$AWS_REGION" \
-        --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" \
-        --output text)
+    cd "$TERRAFORM_DIR"
 
-    USER_POOL_ID=$(aws cloudformation describe-stacks \
-        --stack-name "$STACK_NAME" \
-        --region "$AWS_REGION" \
-        --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" \
-        --output text)
-
-    CLIENT_ID=$(aws cloudformation describe-stacks \
-        --stack-name "$STACK_NAME" \
-        --region "$AWS_REGION" \
-        --query "Stacks[0].Outputs[?OutputKey=='UserPoolClientId'].OutputValue" \
-        --output text)
+    API_ENDPOINT=$(terraform output -raw api_endpoint 2>/dev/null || echo "N/A")
+    WEBSITE_URL=$(terraform output -raw website_url 2>/dev/null || echo "N/A")
+    BUCKET_NAME=$(terraform output -raw website_bucket_name 2>/dev/null || echo "N/A")
+    DISTRIBUTION_ID=$(terraform output -raw cloudfront_distribution_id 2>/dev/null || echo "N/A")
+    AUTH0_DOMAIN=$(terraform output -raw auth0_domain 2>/dev/null || echo "N/A")
 
     echo ""
     echo "================================================"
     echo "  Deployment Complete!"
     echo "================================================"
     echo ""
-    echo "API Endpoint:    ${API_ENDPOINT}"
-    echo "User Pool ID:    ${USER_POOL_ID}"
-    echo "Client ID:       ${CLIENT_ID}"
+    echo "API Endpoint:      ${API_ENDPOINT}"
+    echo "Website URL:       ${WEBSITE_URL}"
+    echo "S3 Bucket:         ${BUCKET_NAME}"
+    echo "Distribution ID:   ${DISTRIBUTION_ID}"
+    echo "Auth0 Domain:      ${AUTH0_DOMAIN}"
     echo ""
     echo "Set the following environment variable for the frontend:"
     echo "  VITE_API_URL=${API_ENDPOINT}"
@@ -193,7 +174,7 @@ get_outputs() {
 main() {
     echo ""
     echo "================================================"
-    echo "  doc-check Backend Deployment"
+    echo "  doc-check Backend Deployment (Terraform)"
     echo "  Environment: ${ENVIRONMENT}"
     echo "  Region: ${AWS_REGION}"
     echo "================================================"
@@ -201,9 +182,15 @@ main() {
 
     check_dependencies
     build_lambdas
-    package_lambdas
-    deploy_stack
-    update_lambda_code
+    init_terraform
+    plan_terraform
+
+    if [[ "$PLAN_ONLY" == "true" ]]; then
+        log_info "Plan-only mode: skipping apply."
+        exit 0
+    fi
+
+    apply_terraform
     get_outputs
 }
 
@@ -212,12 +199,19 @@ while [[ $# -gt 0 ]]; do
     case $1 in
         -e|--environment)
             ENVIRONMENT="$2"
-            STACK_NAME="doc-check-backend-${ENVIRONMENT}"
             shift 2
             ;;
         -r|--region)
             AWS_REGION="$2"
             shift 2
+            ;;
+        -y|--auto-approve)
+            AUTO_APPROVE="true"
+            shift
+            ;;
+        --plan-only)
+            PLAN_ONLY="true"
+            shift
             ;;
         -h|--help)
             echo "Usage: $0 [options]"
@@ -225,7 +219,14 @@ while [[ $# -gt 0 ]]; do
             echo "Options:"
             echo "  -e, --environment  Deployment environment (dev, staging, prod) [default: dev]"
             echo "  -r, --region       AWS region [default: us-east-1]"
+            echo "  -y, --auto-approve Auto-approve Terraform apply"
+            echo "  --plan-only        Only run terraform plan, don't apply"
             echo "  -h, --help         Show this help message"
+            echo ""
+            echo "Before running, ensure you have:"
+            echo "  1. Created a terraform.tfvars file with Auth0 credentials"
+            echo "  2. Configured AWS credentials"
+            echo "  3. Installed Terraform >= 1.6.0"
             exit 0
             ;;
         *)

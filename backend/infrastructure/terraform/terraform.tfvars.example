@@ -1,0 +1,17 @@
+# Environment configuration
+environment = "dev"
+aws_region  = "us-east-1"
+
+# Auth0 Configuration (required)
+auth0_domain        = "your-tenant.auth0.com"
+auth0_client_id     = "your-management-api-client-id"
+auth0_client_secret = "your-management-api-client-secret"
+auth0_audience      = "https://api.doc-check.dev"  # Optional, defaults to auto-generated
+
+# Frontend Configuration (optional)
+domain_name     = ""  # Set to your custom domain, e.g., "doc-check.example.com"
+certificate_arn = ""  # ACM certificate ARN (required if using custom domain)
+
+# Lambda Configuration (optional)
+lambda_memory_size = 256
+lambda_timeout     = 30

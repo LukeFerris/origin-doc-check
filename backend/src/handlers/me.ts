@@ -1,11 +1,26 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
-import {
-  CognitoIdentityProviderClient,
-  GetUserCommand,
-} from '@aws-sdk/client-cognito-identity-provider';
+import * as jose from 'jose';
 import { createResponse } from '../utils/http';
 
-const cognitoClient = new CognitoIdentityProviderClient({});
+const AUTH0_DOMAIN = process.env.AUTH0_DOMAIN!;
+const AUTH0_AUDIENCE = process.env.AUTH0_AUDIENCE || `https://${AUTH0_DOMAIN}/api/v2/`;
+
+interface Auth0JWTPayload extends jose.JWTPayload {
+  email?: string;
+  email_verified?: boolean;
+  name?: string;
+  nickname?: string;
+  picture?: string;
+}
+
+let jwks: jose.JWTVerifyGetKey | null = null;
+
+async function getJWKS(): Promise<jose.JWTVerifyGetKey> {
+  if (!jwks) {
+    jwks = jose.createRemoteJWKSet(new URL(`https://${AUTH0_DOMAIN}/.well-known/jwks.json`));
+  }
+  return jwks;
+}
 
 export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> {
   try {
@@ -17,31 +32,41 @@ export async function handler(event: APIGatewayProxyEvent): Promise<APIGatewayPr
 
     const token = authHeader.replace('Bearer ', '');
 
-    const getUserCommand = new GetUserCommand({
-      AccessToken: token,
+    // Verify the JWT token using Auth0's JWKS
+    const jwksClient = await getJWKS();
+
+    const { payload } = await jose.jwtVerify(token, jwksClient, {
+      issuer: `https://${AUTH0_DOMAIN}/`,
+      audience: AUTH0_AUDIENCE,
     });
 
-    const userResult = await cognitoClient.send(getUserCommand);
-
-    const email = userResult.UserAttributes?.find((attr) => attr.Name === 'email')?.Value;
-    const sub = userResult.UserAttributes?.find((attr) => attr.Name === 'sub')?.Value;
+    const typedPayload = payload as Auth0JWTPayload;
 
     return createResponse(200, {
       user: {
-        id: sub,
-        email,
-        username: userResult.Username,
+        id: typedPayload.sub,
+        email: typedPayload.email,
+        name: typedPayload.name,
+        nickname: typedPayload.nickname,
+        picture: typedPayload.picture,
+        emailVerified: typedPayload.email_verified,
       },
     });
   } catch (error) {
     console.error('Get user error:', error);
 
-    if (error instanceof Error) {
-      if (error.name === 'NotAuthorizedException') {
-        return createResponse(401, { message: 'Invalid or expired token' });
-      }
+    if (error instanceof jose.errors.JWTExpired) {
+      return createResponse(401, { message: 'Token has expired' });
     }
 
-    return createResponse(500, { message: 'Internal server error' });
+    if (error instanceof jose.errors.JWTClaimValidationFailed) {
+      return createResponse(401, { message: 'Invalid token claims' });
+    }
+
+    if (error instanceof jose.errors.JWSSignatureVerificationFailed) {
+      return createResponse(401, { message: 'Invalid token signature' });
+    }
+
+    return createResponse(401, { message: 'Invalid or expired token' });
   }
 }
